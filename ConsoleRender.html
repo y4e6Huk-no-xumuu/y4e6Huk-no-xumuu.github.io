@@ -1,921 +1,1441 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-	<link rel="icon" href="images/ConsoleRender.ico" type="image/x-icon">
-    <link rel="shortcut icon" href="images/ConsoleRender.ico" type="image/x-icon">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ASCII Visualizer</title>
+    <link rel="icon" href="images/ConsoleRender.ico" type="image/x-icon">
+    <title>ASCII-визуализатор</title>
+    <link rel="stylesheet" href="./style1.css">
+
     <style>
-        @font-face {
-            font-family: 'VT323';
-            src: url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-        }
-        
-        body {
-            background-color: #000;
-            color: #0f0;
-            font-family: 'VT323', 'Courier New', monospace;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            line-height: 1;
-        }
-        
-        /* Mobile layout (original) */
-        .console {
-            border: 3px solid #0f0;
-            padding: 15px;
-            width: calc(100% - 36px);
-            height: calc(100vh - 36px);
-            margin: 0 auto;
-            background-color: #111;
-            box-shadow: 0 0 15px #0f0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        
-        .header {
-            text-align: center;
-            margin-bottom: 10px;
-            border-bottom: 1px dashed #0f0;
-            padding-bottom: 5px;
-            flex-shrink: 0;
-        }
-        
-        .display-container {
-            flex-grow: 1;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .display {
-            background-color: #000;
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            overflow: hidden;
-            white-space: pre;
-            font-size: 14px;
-            border: 1px solid #333;
-            letter-spacing: 1px;
-            padding: 5px;
+        .check-row {
             display: flex;
             align-items: center;
-            justify-content: center;
-        }
-        
-        .controls {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 10px;
-            margin-bottom: 10px;
-            flex-shrink: 0;
-            overflow: hidden;
-        }
-        
-        .control-group {
-            border: 1px solid #0f0;
-            padding: 8px;
-            background-color: rgba(0, 32, 0, 0.2);
-            overflow: hidden;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 3px;
-            color: #0f0;
-            font-size: 14px;
-        }
-        
-        select, input, button {
-            background-color: #000;
-            color: #0f0;
-            border: 1px solid #0f0;
-            padding: 4px;
-            width: 100%;
-            margin-bottom: 6px;
-            font-family: 'VT323', 'Courier New', monospace;
-            font-size: 14px;
-        }
-        
-        button {
+            gap: 9px;
             cursor: pointer;
-            transition: all 0.3s;
-            padding: 6px;
         }
-        
-        button:hover {
-            background-color: #0f0;
-            color: #000;
-            text-shadow: 0 0 5px #000;
+
+        .check-row input {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
         }
-        
-        .actions {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-            flex-wrap: wrap;
-            flex-shrink: 0;
-        }
-        
-        .footer {
-            text-align: center;
-            margin-top: 8px;
+
+        .field-hint {
+            margin-top: 5px;
             font-size: 12px;
-            color: #0a0;
-            flex-shrink: 0;
-        }
-        
-        /* Desktop layout */
-        @media (min-width: 992px) {
-            body {
-                display: grid;
-                grid-template-columns: 2fr 1fr;
-                grid-template-rows: auto 1fr;
-                height: 100vh;
-                padding: 10px;
-                box-sizing: border-box;
-                gap: 10px;
-                overflow: hidden;
-            }
-            
-            .console {
-                grid-column: 1;
-                grid-row: 1 / span 2;
-                width: auto;
-                height: auto;
-                margin: 0;
-                display: grid;
-                grid-template-rows: auto 1fr auto;
-                overflow: hidden;
-            }
-            
-            .info-panel {
-                grid-column: 2;
-                grid-row: 1;
-                border: 2px solid #0f0;
-                background-color: #111;
-                padding: 8px;
-                margin-bottom: 10px;
-                overflow: hidden;
-                font-size: 12px;
-                line-height: 1.2;
-            }
-            
-            .controls-panel {
-                grid-column: 2;
-                grid-row: 2;
-                border: 2px solid #0f0;
-                background-color: #111;
-                padding: 10px;
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-                overflow: hidden;
-            }
-            
-            .controls {
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-                margin: 0;
-                flex-grow: 1;
-                overflow: hidden;
-            }
-            
-            .control-group {
-                margin-bottom: 0;
-            }
-            
-            .actions {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-            }
-            
-            .header, .footer {
-                grid-column: 1;
-            }
-            
-            .info-panel h3 {
-                margin-top: 0;
-                margin-bottom: 8px;
-                font-size: 14px;
-            }
-            
-            .info-panel ul {
-                padding-left: 20px;
-                margin: 8px 0;
-            }
-            
-            .info-panel li {
-                margin-bottom: 4px;
-            }
-        }
-        
-        /* Cursor blink animation */
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-        
-        .cursor {
-            animation: blink 1s step-end infinite;
-        }
-        
-        @media (max-width: 600px) {
-            .controls {
-                grid-template-columns: 1fr;
-            }
-            
-            .actions {
-                flex-direction: column;
-            }
-            
-            button {
-                width: 100%;
-            }
+            opacity: .65;
         }
     </style>
 </head>
 <body>
-    <div class="console">
-        <div class="header">
-            <h1>ECM-7865/3D</h1>
-            <p>3D ASCII VISUALIZER v1.6</p>
-        </div>
-        
-        <div class="display-container">
-            <div class="display" id="display"></div>
-        </div>
-        
-        <div class="footer">
-            ECM-7865/3D � 1985-2023 | 3D ASCII VISUALIZER | v1.6
-        </div>
-    </div>
-    
-    <div class="info-panel">
-        <h3>SYSTEM INFO</h3>
-        <p>Welcome to ECM-7865/3D ASCII Visualizer</p>
-        <p>Controls:</p>
-        <ul>
-            <li>Select shape from dropdown</li>
-            <li>Adjust rotation with sliders</li>
-            <li>Use ZOOM to resize</li>
-            <li>ANIMATE for auto-rotation</li>
-            <li>COPY/SAVE to export</li>
-        </ul>
-        <p>Hotkeys (EN/RU):</p>
-        <ul>
-            <li>R - Random shape</li>
-            <li>A - Toggle animation</li>
-            <li>C - Copy ASCII</li>
-            <li>S - Save as image</li>
-        </ul>
-    </div>
-    
-    <div class="controls-panel">
-        <div class="controls">
-            <div class="control-group">
-                <label for="shape">SHAPE:</label>
-                <select id="shape">
-                    <option value="cube">Cube</option>
-                    <option value="sphere">Sphere (wireframe)</option>
-                    <option value="tetrahedron">Tetrahedron</option>
-                    <option value="icosahedron">Icosahedron</option>
-                    <option value="torus">Torus</option>
-                    <option value="cylinder">Cylinder</option>
-                    <option value="cone">Cone</option>
-                    <option value="pyramid">Pyramid</option>
-                </select>
+    <main class="app-shell">
+        <header class="app-topbar ascii-topbar">
+            <div class="brand">
+                <span class="brand-symbol" aria-hidden="true"></span>
+                <div class="brand-copy">
+                    <h1>ASCII-визуализатор</h1>
+                    <p>Трёхмерные фигуры, построенные из символов</p>
+                </div>
             </div>
-            
-            <div class="control-group">
-                <label for="rotationX">ROT X: <span id="rotXValue">20</span> grad</label>
-                <input type="range" id="rotationX" min="0" max="360" value="20" step="1">
-                
-                <label for="rotationY">ROT Y: <span id="rotYValue">45</span> grad</label>
-                <input type="range" id="rotationY" min="0" max="360" value="45" step="1">
-                
-                <label for="rotationZ">ROT Z: <span id="rotZValue">0</span> grad</label>
-                <input type="range" id="rotationZ" min="0" max="360" value="0" step="1">
-            </div>
-            
-            <div class="control-group">
-                <label for="zoom">ZOOM: <span id="zoomValue">100</span>%</label>
-                <input type="range" id="zoom" min="50" max="200" value="100" step="5">
-                
-                <label for="fontSize">FONT SIZE: <span id="fontSizeValue">14</span>px</label>
-                <input type="range" id="fontSize" min="6" max="24" value="14" step="1">
-                
-                <label for="resolution">DETAIL: <span id="resolutionValue">20</span></label>
-                <input type="range" id="resolution" min="10" max="40" value="20" step="2">
-            </div>
-            
-            <div class="actions">
-                <button id="copyBtn">COPY ASCII</button>
-                <button id="saveBtn">SAVE IMAGE</button>
-                <button id="randomBtn">RANDOM</button>
-                <button id="animateBtn">ANIMATE</button>
-            </div>
-        </div>
-    </div>
 
-    <script>
-        // DOM elements
-        const display = document.getElementById('display');
-        const shapeSelect = document.getElementById('shape');
-        const rotationX = document.getElementById('rotationX');
-        const rotationY = document.getElementById('rotationY');
-        const rotationZ = document.getElementById('rotationZ');
-        const zoom = document.getElementById('zoom');
-        const fontSize = document.getElementById('fontSize');
-        const resolution = document.getElementById('resolution');
-        const copyBtn = document.getElementById('copyBtn');
-        const saveBtn = document.getElementById('saveBtn');
-        const randomBtn = document.getElementById('randomBtn');
-        const animateBtn = document.getElementById('animateBtn');
-        const rotXValue = document.getElementById('rotXValue');
-        const rotYValue = document.getElementById('rotYValue');
-        const rotZValue = document.getElementById('rotZValue');
-        const zoomValue = document.getElementById('zoomValue');
-        const fontSizeValue = document.getElementById('fontSizeValue');
-        const resolutionValue = document.getElementById('resolutionValue');
-        const displayContainer = document.querySelector('.display-container');
-        
-        // Display parameters
-        let currentShape = 'cube';
-        let rotX = 20, rotY = 45, rotZ = 0;
-        let currentZoom = 100;
-        let currentFontSize = 14;
-        let currentResolution = 20;
-        let isAnimating = false;
-        let animationId = null;
-        let displayWidth = 0, displayHeight = 0;
-        
-        // Initialization
-        window.addEventListener('load', init);
-        window.addEventListener('resize', updateDisplaySize);
-        document.addEventListener('keydown', handleHotkeys);
-        
-        function init() {
-            updateDisplaySize();
-            updateFontSize();
-            updateDisplay();
-            
-            // Event listeners
-            shapeSelect.addEventListener('change', updateShape);
-            rotationX.addEventListener('input', updateRotation);
-            rotationY.addEventListener('input', updateRotation);
-            rotationZ.addEventListener('input', updateRotation);
-            zoom.addEventListener('input', updateZoom);
-            fontSize.addEventListener('input', updateFontSize);
-            resolution.addEventListener('input', updateResolution);
-            copyBtn.addEventListener('click', copyASCII);
-            saveBtn.addEventListener('click', saveAsImage);
-            randomBtn.addEventListener('click', randomize);
-            animateBtn.addEventListener('click', toggleAnimation);
+            <div class="topbar-actions">
+                <button id="toggleSettings" class="subtle" type="button" aria-expanded="true">
+                    Скрыть настройки
+                </button>
+            </div>
+        </header>
+
+        <div class="ascii-layout">
+            <section class="glass-panel ascii-stage">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Область просмотра</h2>
+                        <p>Изменения отображаются сразу</p>
+                    </div>
+                    <span class="muted mono" id="shapeCaption">CUBE</span>
+                </div>
+
+                <div class="ascii-display-wrap">
+                    <div class="ascii-display" id="display" aria-label="ASCII-визуализация"></div>
+                </div>
+            </section>
+
+            <aside class="glass-panel ascii-settings" id="settingsPanel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Настройки фигуры</h2>
+                        <p>Форма, положение и детализация</p>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="shape">Фигура</label>
+                    <select id="shape">
+                        <option value="cube">Куб</option>
+                        <option value="sphere">Сфера</option>
+                        <option value="tetrahedron">Тетраэдр</option>
+                        <option value="icosahedron">Икосаэдр</option>
+                        <option value="torus">Тор</option>
+                        <option value="cylinder">Цилиндр</option>
+                        <option value="cone">Конус</option>
+                        <option value="pyramid">Пирамида</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="renderMode">Режим отображения</label>
+                    <select id="renderMode">
+                        <option value="edges">Только рёбра</option>
+                        <option value="solid">Заливка граней</option>
+                        <option value="combined" selected>Заливка + рёбра</option>
+                        <option value="negative">Негатив</option>
+                        <option value="points">Точки</option>
+                    </select>
+                    <p class="field-hint" id="modeDescription">
+                        Объёмная фигура с видимыми рёбрами.
+                    </p>
+                </div>
+
+                <div class="field">
+                    <label for="palette">Символьная палитра</label>
+                    <select id="palette">
+                        <option value="classic">Классическая</option>
+                        <option value="standard">Стандартная ASCII</option>
+                        <option value="blocks">Блочная</option>
+                        <option value="binary">Двоичная</option>
+                        <option value="digits">Цифровая</option>
+                        <option value="letters">Буквенная</option>
+                        <option value="minimal">Минималистичная</option>
+                        <option value="matrix">Matrix</option>
+                        <option value="dense">Плотная ASCII</option>
+                        <option value="slashes">Линии и знаки</option>
+                        <option value="hex">Шестнадцатеричная</option>
+                        <option value="waves">Волны</option>
+                    </select>
+                    <p class="field-hint" id="paletteDescription">
+                        Символы от лёгких к плотным. Палитра применяется ко всем режимам.
+                    </p>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="control-stack">
+                    <div class="field">
+                        <label for="rotationX">Вращение по X</label>
+                        <div class="range-row">
+                            <input type="range" id="rotationX" min="0" max="360" value="20">
+                            <span class="range-value" id="rotXValue">20°</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="rotationY">Вращение по Y</label>
+                        <div class="range-row">
+                            <input type="range" id="rotationY" min="0" max="360" value="45">
+                            <span class="range-value" id="rotYValue">45°</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="rotationZ">Вращение по Z</label>
+                        <div class="range-row">
+                            <input type="range" id="rotationZ" min="0" max="360" value="0">
+                            <span class="range-value" id="rotZValue">0°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="control-stack">
+                    <div class="field">
+                        <label for="zoom">Масштаб</label>
+                        <div class="range-row">
+                            <input type="range" id="zoom" min="25" max="250" value="100" step="5">
+                            <span class="range-value" id="zoomValue">100%</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="offsetX">Смещение по X</label>
+                        <div class="range-row">
+                            <input type="range" id="offsetX" min="-50" max="50" value="0">
+                            <span class="range-value" id="offsetXValue">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="offsetY">Смещение по Y</label>
+                        <div class="range-row">
+                            <input type="range" id="offsetY" min="-50" max="50" value="0">
+                            <span class="range-value" id="offsetYValue">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="control-stack">
+                    <div class="field">
+                        <label for="fontSize">Размер символов</label>
+                        <div class="range-row">
+                            <input type="range" id="fontSize" min="6" max="60" value="14">
+                            <span class="range-value" id="fontSizeValue">14 px</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="resolution">Детализация</label>
+                        <div class="range-row">
+                            <input type="range" id="resolution" min="10" max="40" value="20" step="2">
+                            <span class="range-value" id="resolutionValue">20</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>Автовращение</h2>
+                        <p>Настройка автоматической анимации</p>
+                    </div>
+                </div>
+
+                <div class="control-stack">
+                    <div class="field">
+                        <label for="animationAxis">Ось вращения</label>
+                        <select id="animationAxis">
+                            <option value="y">Ось Y</option>
+                            <option value="x">Ось X</option>
+                            <option value="z">Ось Z</option>
+                            <option value="xyz">Все оси</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="animationSpeed">Скорость вращения</label>
+                        <div class="range-row">
+                            <input type="range" id="animationSpeed" min="0.1" max="50" value="0.7" step="0.1">
+                            <span class="range-value" id="animationSpeedValue">0.7°/кадр</span>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="check-row">
+                            <input type="checkbox" id="reverseRotation">
+                            Обратное направление
+                        </label>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="action-row">
+                    <button id="randomBtn" type="button">Случайная форма</button>
+                    <button id="resetBtn" type="button">Сбросить положение</button>
+                </div>
+
+                <div class="action-row">
+                    <button id="animateBtn" class="primary" type="button">Запустить вращение</button>
+                    <button id="copyBtn" type="button">Копировать ASCII</button>
+                </div>
+
+                <div class="action-row">
+                    <button id="saveBtn" type="button">Сохранить PNG</button>
+                </div>
+
+                <div class="ascii-help">
+                    <p><strong>R</strong> — случайная форма</p>
+                    <p><strong>A</strong> — запуск или остановка вращения</p>
+                    <p><strong>C</strong> — копирование результата</p>
+                    <p><strong>S</strong> — сохранение изображения</p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <div class="status-toast" id="statusMessage" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+    const display = document.getElementById('display');
+    const displayWrap = document.querySelector('.ascii-display-wrap');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const toggleSettings = document.getElementById('toggleSettings');
+    const status = document.getElementById('statusMessage');
+    const shapeCaption = document.getElementById('shapeCaption');
+    const animateBtn = document.getElementById('animateBtn');
+    const modeDescription = document.getElementById('modeDescription');
+    const paletteDescription = document.getElementById('paletteDescription');
+
+    const ui = {
+        shape: document.getElementById('shape'),
+        renderMode: document.getElementById('renderMode'),
+        palette: document.getElementById('palette'),
+
+        rotationX: document.getElementById('rotationX'),
+        rotationY: document.getElementById('rotationY'),
+        rotationZ: document.getElementById('rotationZ'),
+
+        zoom: document.getElementById('zoom'),
+        offsetX: document.getElementById('offsetX'),
+        offsetY: document.getElementById('offsetY'),
+
+        fontSize: document.getElementById('fontSize'),
+        resolution: document.getElementById('resolution'),
+
+        animationAxis: document.getElementById('animationAxis'),
+        animationSpeed: document.getElementById('animationSpeed'),
+        reverseRotation: document.getElementById('reverseRotation')
+    };
+
+    const values = {
+        x: document.getElementById('rotXValue'),
+        y: document.getElementById('rotYValue'),
+        z: document.getElementById('rotZValue'),
+
+        zoom: document.getElementById('zoomValue'),
+        offsetX: document.getElementById('offsetXValue'),
+        offsetY: document.getElementById('offsetYValue'),
+
+        font: document.getElementById('fontSizeValue'),
+        resolution: document.getElementById('resolutionValue'),
+        speed: document.getElementById('animationSpeedValue')
+    };
+
+    let rotX = 20;
+    let rotY = 45;
+    let rotZ = 0;
+
+    let currentZoom = 100;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    let currentFontSize = 14;
+    let currentResolution = 20;
+
+    let displayWidth = 80;
+    let displayHeight = 30;
+
+    let isAnimating = false;
+    let animationId = null;
+    let lastAnimationTime = 0;
+    let statusTimer = null;
+
+    let cachedMesh = null;
+    let cachedMeshKey = '';
+
+    const CAMERA_DISTANCE = 5.5;
+
+    // Все палитры расположены от малой плотности к большой.
+    // Первый символ — фон, последний — самый плотный символ.
+    const CHARACTER_PALETTES = {
+        classic: ' .,:;irsXA253hMHGS#9B&@',
+        standard: ' .:-=+*#%@',
+        blocks: ' ░▒▓█',
+        binary: ' 01',
+        digits: ' 0123456789',
+        letters: ' .:-=+*oxOX#@',
+        minimal: ' .oO@',
+        matrix: ' .,:;!|/+=*#%@',
+        dense: ' .`\'":;Il!i><~_-?][}{1)(|tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+        slashes: ' .-_/\\|()[]{}<>#@',
+        hex: ' 0123456789ABCDEF',
+        waves: ' ._-=~+*#@'
+    };
+
+    const PALETTE_DESCRIPTIONS = {
+        classic: 'Классический градиент из ASCII-символов разной плотности.',
+        standard: 'Короткая универсальная палитра с хорошим контрастом.',
+        blocks: 'Блочные символы: от светлого фона до плотного заполнения.',
+        binary: 'Минимальная палитра из пробела, нуля и единицы.',
+        digits: 'Градиент из цифр от 0 до 9.',
+        letters: 'Сочетание букв и знаков разной визуальной плотности.',
+        minimal: 'Четыре уровня плотности: пробел, точка, O и @.',
+        matrix: 'Контрастная палитра из знаков, напоминающая терминальный вывод.',
+        dense: 'Расширенный набор ASCII-символов для более плавной детализации.',
+        slashes: 'Геометрические знаки, скобки и линии.',
+        hex: 'Шестнадцатеричные символы от 0 до F.',
+        waves: 'Знаки, создающие эффект волн и штриховки.'
+    };
+
+    display.style.whiteSpace = 'pre';
+
+    function getCurrentPalette() {
+        return CHARACTER_PALETTES[ui.palette.value] || CHARACTER_PALETTES.classic;
+    }
+
+    function getPaletteChar(level) {
+        const palette = getCurrentPalette();
+        const normalized = Math.max(0, Math.min(1, level));
+        const index = Math.round(normalized * (palette.length - 1));
+        return palette[index];
+    }
+
+    // --------------------------------------------------
+    // Уведомления
+    // --------------------------------------------------
+
+    function notify(message) {
+        status.textContent = message;
+        status.classList.add('visible');
+
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+            status.classList.remove('visible');
+        }, 1700);
+    }
+
+    // --------------------------------------------------
+    // Геометрия фигур
+    // --------------------------------------------------
+
+    function buildMesh(shape, resolution) {
+        const vertices = [];
+        const faces = [];
+
+        const addVertex = (x, y, z) => {
+            vertices.push({ x, y, z });
+            return vertices.length - 1;
+        };
+
+        if (shape === 'cube') {
+            vertices.push(
+                {x:-1,y:-1,z:-1},
+                {x: 1,y:-1,z:-1},
+                {x: 1,y: 1,z:-1},
+                {x:-1,y: 1,z:-1},
+                {x:-1,y:-1,z: 1},
+                {x: 1,y:-1,z: 1},
+                {x: 1,y: 1,z: 1},
+                {x:-1,y: 1,z: 1}
+            );
+
+            faces.push(
+                [0, 1, 2, 3],
+                [4, 7, 6, 5],
+                [0, 4, 5, 1],
+                [1, 5, 6, 2],
+                [2, 6, 7, 3],
+                [3, 7, 4, 0]
+            );
         }
-        
-        function handleHotkeys(e) {
-            const key = e.key.toUpperCase();
-            // Handle both English and Russian layout
-            switch(key) {
-                case 'R': case '�': randomize(); break;
-                case 'A': case '�': toggleAnimation(); break;
-                case 'C': case '�': copyASCII(); break;
-                case 'S': case '�': saveAsImage(); break;
-            }
+        else if (shape === 'tetrahedron') {
+            vertices.push(
+                {x: 1,y: 1,z: 1},
+                {x:-1,y:-1,z: 1},
+                {x:-1,y: 1,z:-1},
+                {x: 1,y:-1,z:-1}
+            );
+
+            faces.push(
+                [0, 1, 2],
+                [0, 3, 1],
+                [0, 2, 3],
+                [1, 3, 2]
+            );
         }
-        
-        function updateDisplaySize() {
-            const style = getComputedStyle(display);
-            const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-            const paddingY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-            
-            displayWidth = Math.floor((displayContainer.clientWidth - paddingX) / (currentFontSize * 0.6));
-            displayHeight = Math.floor((displayContainer.clientHeight - paddingY) / currentFontSize);
-            
-            updateDisplay();
+        else if (shape === 'pyramid') {
+            vertices.push(
+                {x:-1,y:-0.8,z:-1},
+                {x: 1,y:-0.8,z:-1},
+                {x: 1,y:-0.8,z: 1},
+                {x:-1,y:-0.8,z: 1},
+                {x: 0,y: 1,z: 0}
+            );
+
+            faces.push(
+                [0, 1, 2, 3],
+                [0, 4, 1],
+                [1, 4, 2],
+                [2, 4, 3],
+                [3, 4, 0]
+            );
         }
-        
-        function updateShape() {
-            currentShape = shapeSelect.value;
-            updateDisplay();
-        }
-        
-        function updateRotation() {
-            rotX = parseInt(rotationX.value);
-            rotY = parseInt(rotationY.value);
-            rotZ = parseInt(rotationZ.value);
-            rotXValue.textContent = rotX;
-            rotYValue.textContent = rotY;
-            rotZValue.textContent = rotZ;
-            updateDisplay();
-        }
-        
-        function updateZoom() {
-            currentZoom = parseInt(zoom.value);
-            zoomValue.textContent = currentZoom;
-            updateDisplay();
-        }
-        
-        function updateFontSize() {
-            currentFontSize = parseInt(fontSize.value);
-            fontSizeValue.textContent = currentFontSize;
-            display.style.fontSize = currentFontSize + 'px';
-            updateDisplaySize();
-        }
-        
-        function updateResolution() {
-            currentResolution = parseInt(resolution.value);
-            resolutionValue.textContent = currentResolution;
-            updateDisplay();
-        }
-        
-        function randomize() {
-            // Random shape
-            const shapes = Array.from(shapeSelect.options).map(opt => opt.value);
-            shapeSelect.value = shapes[Math.floor(Math.random() * shapes.length)];
-            currentShape = shapeSelect.value;
-            
-            // Random rotation angles
-            rotX = Math.floor(Math.random() * 360);
-            rotY = Math.floor(Math.random() * 360);
-            rotZ = Math.floor(Math.random() * 360);
-            rotationX.value = rotX;
-            rotationY.value = rotY;
-            rotationZ.value = rotZ;
-            rotXValue.textContent = rotX;
-            rotYValue.textContent = rotY;
-            rotZValue.textContent = rotZ;
-            
-            // Random zoom
-            currentZoom = Math.floor(Math.random() * 151) + 50; // 50-200
-            zoom.value = currentZoom;
-            zoomValue.textContent = currentZoom;
-            
-            // Random resolution
-            currentResolution = Math.floor(Math.random() * 16) * 2 + 10; // 10-40 step 2
-            resolution.value = currentResolution;
-            resolutionValue.textContent = currentResolution;
-            
-            updateDisplay();
-        }
-        
-        function toggleAnimation() {
-            isAnimating = !isAnimating;
-            animateBtn.textContent = isAnimating ? 'STOP' : 'ANIMATE';
-            
-            if (isAnimating) {
-                animate();
-            } else {
-                cancelAnimationFrame(animationId);
-            }
-        }
-        
-        function animate() {
-            rotY = (rotY + 1) % 360;
-            rotationY.value = rotY;
-            rotYValue.textContent = rotY;
-            updateDisplay();
-            
-            if (isAnimating) {
-                animationId = requestAnimationFrame(animate);
-            }
-        }
-        
-        function copyASCII() {
-            const text = display.textContent;
-            navigator.clipboard.writeText(text).then(() => {
-                const originalText = copyBtn.textContent;
-                copyBtn.textContent = 'COPIED!';
-                setTimeout(() => {
-                    copyBtn.textContent = originalText;
-                }, 2000);
-            }).catch(err => {
-                console.error('Copy error: ', err);
-            });
-        }
-        
-        function saveAsImage() {
-            // Create canvas for rendering
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            
-            // Get ASCII art dimensions
-            const text = display.textContent;
-            const lines = text.split('\n');
-            const lineHeight = currentFontSize * 1.2;
-            const maxLineLength = Math.max(...lines.map(line => line.length));
-            
-            // Calculate dimensions maintaining aspect ratio
-            const charWidth = currentFontSize * 0.6;
-            const textWidth = maxLineLength * charWidth;
-            const textHeight = lines.length * lineHeight;
-            
-            // Set canvas dimensions with padding
-            const padding = 20;
-            canvas.width = textWidth + padding * 2;
-            canvas.height = textHeight + padding * 2;
-            
-            // Canvas styles
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.font = `bold ${currentFontSize}px 'VT323', 'Courier New', monospace`;
-            ctx.fillStyle = '#0f0';
-            ctx.textBaseline = 'top';
-            
-            // Render text centered
-            lines.forEach((line, i) => {
-                const x = padding;
-                const y = padding + i * lineHeight;
-                ctx.fillText(line, x, y);
-            });
-            
-            // Add border
-            ctx.strokeStyle = '#0f0';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
-            
-            // Add signature
-            ctx.font = `12px 'VT323', 'Courier New', monospace`;
-            ctx.fillText(`ECM-7865/3D | ${currentShape} | ${new Date().toLocaleString()}`, 
-                        padding, canvas.height - 15);
-            
-            // Create download link
-            const link = document.createElement('a');
-            link.download = `ECM-${currentShape}-${Date.now()}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-        }
-        
-        function updateDisplay() {
-            const shape = getShapePoints(currentShape, currentResolution);
-            const rotatedShape = rotateShape(shape, rotX, rotY, rotZ);
-            const projectedShape = projectShape(rotatedShape, currentZoom);
-            const asciiArt = renderAsciiArt(projectedShape, displayWidth, displayHeight);
-            
-            display.textContent = asciiArt;
-        }
-        
-        function getShapePoints(shape, resolution) {
-            const points = [];
-            
-            switch(shape) {
-                case 'cube':
-                    // Cube (8 vertices + 12 edges)
-                    const cubeVertices = [];
-                    for (let x = -1; x <= 1; x += 2) {
-                        for (let y = -1; y <= 1; y += 2) {
-                            for (let z = -1; z <= 1; z += 2) {
-                                cubeVertices.push({x, y, z});
-                            }
-                        }
-                    }
-                    
-                    // Add edges
-                    const edges = [
-                        [0,1], [0,2], [0,4], [1,3], [1,5], 
-                        [2,3], [2,6], [3,7], [4,5], [4,6], 
-                        [5,7], [6,7]
-                    ];
-                    
-                    edges.forEach(edge => {
-                        const [i, j] = edge;
-                        const p1 = cubeVertices[i];
-                        const p2 = cubeVertices[j];
-                        const steps = resolution / 2;
-                        
-                        for (let t = 0; t <= steps; t++) {
-                            const ratio = t / steps;
-                            points.push({
-                                x: p1.x + (p2.x - p1.x) * ratio,
-                                y: p1.y + (p2.y - p1.y) * ratio,
-                                z: p1.z + (p2.z - p1.z) * ratio
-                            });
-                        }
-                    });
-                    break;
-                    
-                case 'sphere':
-                    // Sphere (meridians and parallels)
-                    const segments = resolution;
-                    const rings = Math.floor(resolution / 2);
-                    
-                    // Meridians
-                    for (let i = 0; i <= segments; i++) {
-                        const theta = 2 * Math.PI * i / segments;
-                        for (let j = 0; j <= rings; j++) {
-                            const phi = Math.PI * j / rings;
-                            const x = Math.sin(phi) * Math.cos(theta);
-                            const y = Math.cos(phi);
-                            const z = Math.sin(phi) * Math.sin(theta);
-                            points.push({x, y, z});
-                        }
-                    }
-                    
-                    // Parallels
-                    for (let j = 0; j <= rings; j++) {
-                        const phi = Math.PI * j / rings;
-                        for (let i = 0; i <= segments; i++) {
-                            const theta = 2 * Math.PI * i / segments;
-                            const x = Math.sin(phi) * Math.cos(theta);
-                            const y = Math.cos(phi);
-                            const z = Math.sin(phi) * Math.sin(theta);
-                            points.push({x, y, z});
-                        }
-                    }
-                    break;
-                    
-                case 'tetrahedron':
-                    // Tetrahedron (4 vertices + 6 edges)
-                    const tetraVertices = [
-                        {x: 1, y: 1, z: 1},
-                        {x: -1, y: -1, z: 1},
-                        {x: -1, y: 1, z: -1},
-                        {x: 1, y: -1, z: -1}
-                    ];
-                    
-                    const tetraEdges = [
-                        [0,1], [0,2], [0,3], [1,2], [1,3], [2,3]
-                    ];
-                    
-                    tetraEdges.forEach(edge => {
-                        const [i, j] = edge;
-                        const p1 = tetraVertices[i];
-                        const p2 = tetraVertices[j];
-                        const steps = resolution / 2;
-                        
-                        for (let t = 0; t <= steps; t++) {
-                            const ratio = t / steps;
-                            points.push({
-                                x: p1.x + (p2.x - p1.x) * ratio,
-                                y: p1.y + (p2.y - p1.y) * ratio,
-                                z: p1.z + (p2.z - p1.z) * ratio
-                            });
-                        }
-                    });
-                    break;
-                    
-                case 'icosahedron':
-                    // Icosahedron (12 vertices + 30 edges)
-                    const t = (1 + Math.sqrt(5)) / 2;
-                    const icoVertices = [
-                        {x: -1, y: t, z: 0}, {x: 1, y: t, z: 0},
-                        {x: -1, y: -t, z: 0}, {x: 1, y: -t, z: 0},
-                        {x: 0, y: -1, z: t}, {x: 0, y: 1, z: t},
-                        {x: 0, y: -1, z: -t}, {x: 0, y: 1, z: -t},
-                        {x: t, y: 0, z: -1}, {x: t, y: 0, z: 1},
-                        {x: -t, y: 0, z: -1}, {x: -t, y: 0, z: 1}
-                    ];
-                    
-                    const icoEdges = [
-                        [0,1], [0,5], [0,7], [0,10], [0,11],
-                        [1,5], [1,7], [1,8], [1,9],
-                        [2,3], [2,4], [2,6], [2,10], [2,11],
-                        [3,4], [3,6], [3,8], [3,9],
-                        [4,5], [4,9], [4,11],
-                        [5,9], [5,11],
-                        [6,7], [6,8], [6,10],
-                        [7,8], [7,10],
-                        [8,9], [10,11]
-                    ];
-                    
-                    icoEdges.forEach(edge => {
-                        const [i, j] = edge;
-                        const p1 = icoVertices[i];
-                        const p2 = icoVertices[j];
-                        const steps = resolution / 2;
-                        
-                        for (let t = 0; t <= steps; t++) {
-                            const ratio = t / steps;
-                            points.push({
-                                x: p1.x + (p2.x - p1.x) * ratio,
-                                y: p1.y + (p2.y - p1.y) * ratio,
-                                z: p1.z + (p2.z - p1.z) * ratio
-                            });
-                        }
-                    });
-                    break;
-                    
-                case 'torus':
-                    // Torus
-                    const torusRes = resolution;
-                    const R = 1.5, r = 0.5;
-                    
-                    for (let i = 0; i < torusRes; i++) {
-                        const u = 2 * Math.PI * i / torusRes;
-                        for (let j = 0; j < torusRes; j++) {
-                            const v = 2 * Math.PI * j / torusRes;
-                            const x = (R + r * Math.cos(v)) * Math.cos(u);
-                            const y = (R + r * Math.cos(v)) * Math.sin(u);
-                            const z = r * Math.sin(v);
-                            points.push({x, y, z});
-                        }
-                    }
-                    break;
-                    
-                case 'cylinder':
-                    // Cylinder
-                    const cylRes = resolution;
-                    const h = 2;
-                    
-                    // Side surface
-                    for (let i = 0; i < cylRes; i++) {
-                        const theta = 2 * Math.PI * i / cylRes;
-                        const x = Math.cos(theta);
-                        const z = Math.sin(theta);
-                        
-                        for (let j = 0; j <= cylRes; j++) {
-                            const y = h/2 - j * h / cylRes;
-                            points.push({x, y, z});
-                        }
-                    }
-                    
-                    // Top and bottom bases
-                    for (let r = 0; r <= 1; r += 0.1) {
-                        for (let i = 0; i < cylRes; i++) {
-                            const theta = 2 * Math.PI * i / cylRes;
-                            const x = r * Math.cos(theta);
-                            const z = r * Math.sin(theta);
-                            
-                            points.push({x, y: h/2, z});
-                            points.push({x, y: -h/2, z});
-                        }
-                    }
-                    break;
-                    
-                case 'cone':
-                    // Cone
-                    const coneRes = resolution;
-                    const coneH = 2;
-                    const coneR = 1;
-                    
-                    // Side surface
-                    for (let i = 0; i < coneRes; i++) {
-                        const theta = 2 * Math.PI * i / coneRes;
-                        for (let j = 0; j <= coneRes; j++) {
-                            const ratio = j / coneRes;
-                            const r = coneR * (1 - ratio);
-                            const x = r * Math.cos(theta);
-                            const z = r * Math.sin(theta);
-                            const y = coneH/2 - ratio * coneH;
-                            points.push({x, y, z});
-                        }
-                    }
-                    
-                    // Base
-                    for (let r = 0; r <= 1; r += 0.1) {
-                        for (let i = 0; i < coneRes; i++) {
-                            const theta = 2 * Math.PI * i / coneRes;
-                            const x = r * Math.cos(theta);
-                            const z = r * Math.sin(theta);
-                            points.push({x, y: -coneH/2, z});
-                        }
-                    }
-                    break;
-                    
-                case 'pyramid':
-                    // Square pyramid
-                    const pyrRes = resolution;
-                    const pyrH = 2;
-                    const pyrW = 1.5;
-                    
-                    // Base vertices
-                    const baseVertices = [
-                        {x: -pyrW, y: -pyrH/2, z: -pyrW},
-                        {x: pyrW, y: -pyrH/2, z: -pyrW},
-                        {x: pyrW, y: -pyrH/2, z: pyrW},
-                        {x: -pyrW, y: -pyrH/2, z: pyrW}
-                    ];
-                    
-                    // Apex
-                    const apex = {x: 0, y: pyrH/2, z: 0};
-                    
-                    // Base edges
-                    for (let i = 0; i < 4; i++) {
-                        const p1 = baseVertices[i];
-                        const p2 = baseVertices[(i+1)%4];
-                        for (let t = 0; t <= pyrRes; t++) {
-                            const ratio = t / pyrRes;
-                            points.push({
-                                x: p1.x + (p2.x - p1.x) * ratio,
-                                y: p1.y,
-                                z: p1.z + (p2.z - p1.z) * ratio
-                            });
-                        }
-                    }
-                    
-                    // Side edges
-                    baseVertices.forEach(vertex => {
-                        for (let t = 0; t <= pyrRes; t++) {
-                            const ratio = t / pyrRes;
-                            points.push({
-                                x: vertex.x + (apex.x - vertex.x) * ratio,
-                                y: vertex.y + (apex.y - vertex.y) * ratio,
-                                z: vertex.z + (apex.z - vertex.z) * ratio
-                            });
-                        }
-                    });
-                    break;
-            }
-            
-            return points;
-        }
-        
-        function rotateShape(points, rotX, rotY, rotZ) {
-            const radX = rotX * Math.PI / 180;
-            const radY = rotY * Math.PI / 180;
-            const radZ = rotZ * Math.PI / 180;
-            
-            // Pre-calculate trig functions
-            const cosX = Math.cos(radX), sinX = Math.sin(radX);
-            const cosY = Math.cos(radY), sinY = Math.sin(radY);
-            const cosZ = Math.cos(radZ), sinZ = Math.sin(radZ);
-            
-            return points.map(point => {
-                let {x, y, z} = point;
-                
-                // X rotation
-                const y1 = y * cosX - z * sinX;
-                const z1 = y * sinX + z * cosX;
-                y = y1;
-                z = z1;
-                
-                // Y rotation
-                const x2 = x * cosY + z * sinY;
-                const z2 = -x * sinY + z * cosY;
-                x = x2;
-                z = z2;
-                
-                // Z rotation
-                const x3 = x * cosZ - y * sinZ;
-                const y3 = x * sinZ + y * cosZ;
-                x = x3;
-                y = y3;
-                
-                return {x, y, z};
-            });
-        }
-        
-        function projectShape(points, zoom) {
-            const distance = 5;
-            const scale = zoom / 100;
-            
-            return points.map(point => {
-                const {x, y, z} = point;
-                const factor = distance / (distance - z);
-                return {
-                    x: x * factor * scale,
-                    y: y * factor * scale,
-                    z: z * scale
-                };
-            });
-        }
-        
-        function renderAsciiArt(points, width, height) {
-            // Create character grid
-            const grid = Array(height).fill().map(() => Array(width).fill(' '));
-            
-            // Scale and center points
-            const scale = Math.min(width, height) / 4;
-            const centerX = width / 2;
-            const centerY = height / 2;
-            
-            // Use density map for smoothing
-            const densityMap = Array(height).fill().map(() => Array(width).fill(0));
-            
-            points.forEach(point => {
-                const x = Math.round(point.x * scale + centerX);
-                const y = Math.round(point.y * scale + centerY);
-                
-                if (x >= 0 && x < width && y >= 0 && y < height) {
-                    densityMap[y][x]++;
+        else if (shape === 'icosahedron') {
+            const t = (1 + Math.sqrt(5)) / 2;
+
+            vertices.push(
+                {x:-1,y: t,z: 0},
+                {x: 1,y: t,z: 0},
+                {x:-1,y:-t,z: 0},
+                {x: 1,y:-t,z: 0},
+                {x: 0,y:-1,z: t},
+                {x: 0,y: 1,z: t},
+                {x: 0,y:-1,z:-t},
+                {x: 0,y: 1,z:-t},
+                {x: t,y: 0,z:-1},
+                {x: t,y: 0,z: 1},
+                {x:-t,y: 0,z:-1},
+                {x:-t,y: 0,z: 1}
+            );
+
+            let minDistance = Infinity;
+
+            for (let i = 0; i < vertices.length; i++) {
+                for (let j = i + 1; j < vertices.length; j++) {
+                    const a = vertices[i];
+                    const b = vertices[j];
+                    const distance = Math.hypot(
+                        a.x - b.x,
+                        a.y - b.y,
+                        a.z - b.z
+                    );
+                    minDistance = Math.min(minDistance, distance);
                 }
-            });
-            
-            // Convert density to ASCII characters
-            for (let y = 0; y < height; y++) {
-                for (let x = 0; x < width; x++) {
-                    const density = densityMap[y][x];
-                    if (density > 0) {
-                        // Density gradation
-                        if (density > 5) grid[y][x] = '@';
-                        else if (density > 3) grid[y][x] = '#';
-                        else if (density > 1) grid[y][x] = '*';
-                        else grid[y][x] = '.';
+            }
+
+            for (let i = 0; i < vertices.length; i++) {
+                for (let j = i + 1; j < vertices.length; j++) {
+                    for (let k = j + 1; k < vertices.length; k++) {
+                        const a = vertices[i];
+                        const b = vertices[j];
+                        const c = vertices[k];
+
+                        const d1 = Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+                        const d2 = Math.hypot(a.x-c.x, a.y-c.y, a.z-c.z);
+                        const d3 = Math.hypot(b.x-c.x, b.y-c.y, b.z-c.z);
+
+                        if (
+                            Math.abs(d1 - minDistance) < 0.001 &&
+                            Math.abs(d2 - minDistance) < 0.001 &&
+                            Math.abs(d3 - minDistance) < 0.001
+                        ) {
+                            faces.push([i, j, k]);
+                        }
                     }
                 }
             }
-            
-            // Convert grid to string
-            return grid.map(row => row.join('')).join('\n');
         }
-    </script>
+        else if (shape === 'sphere') {
+            const segments = resolution;
+            const rings = Math.max(6, Math.floor(resolution / 2));
+            const top = addVertex(0, 1, 0);
+            const ringIndices = [];
+
+            for (let i = 1; i < rings; i++) {
+                const phi = Math.PI * i / rings;
+                const currentRing = [];
+
+                for (let j = 0; j < segments; j++) {
+                    const theta = 2 * Math.PI * j / segments;
+                    currentRing.push(addVertex(
+                        Math.sin(phi) * Math.cos(theta),
+                        Math.cos(phi),
+                        Math.sin(phi) * Math.sin(theta)
+                    ));
+                }
+
+                ringIndices.push(currentRing);
+            }
+
+            const bottom = addVertex(0, -1, 0);
+
+            for (let j = 0; j < segments; j++) {
+                const next = (j + 1) % segments;
+                faces.push([top, ringIndices[0][j], ringIndices[0][next]]);
+            }
+
+            for (let i = 0; i < ringIndices.length - 1; i++) {
+                for (let j = 0; j < segments; j++) {
+                    const next = (j + 1) % segments;
+                    faces.push([
+                        ringIndices[i][j],
+                        ringIndices[i + 1][j],
+                        ringIndices[i + 1][next],
+                        ringIndices[i][next]
+                    ]);
+                }
+            }
+
+            const lastRing = ringIndices[ringIndices.length - 1];
+            for (let j = 0; j < segments; j++) {
+                const next = (j + 1) % segments;
+                faces.push([bottom, lastRing[next], lastRing[j]]);
+            }
+        }
+        else if (shape === 'torus') {
+            const segments = resolution;
+            const majorRadius = 1.3;
+            const minorRadius = 0.45;
+            const index = [];
+
+            for (let i = 0; i < segments; i++) {
+                index[i] = [];
+
+                for (let j = 0; j < segments; j++) {
+                    const u = 2 * Math.PI * i / segments;
+                    const v = 2 * Math.PI * j / segments;
+                    const radius = majorRadius + minorRadius * Math.cos(v);
+
+                    index[i][j] = addVertex(
+                        radius * Math.cos(u),
+                        radius * Math.sin(u),
+                        minorRadius * Math.sin(v)
+                    );
+                }
+            }
+
+            for (let i = 0; i < segments; i++) {
+                for (let j = 0; j < segments; j++) {
+                    const nextI = (i + 1) % segments;
+                    const nextJ = (j + 1) % segments;
+                    faces.push([
+                        index[i][j],
+                        index[nextI][j],
+                        index[nextI][nextJ],
+                        index[i][nextJ]
+                    ]);
+                }
+            }
+        }
+        else if (shape === 'cylinder') {
+            const segments = resolution;
+            const bottom = [];
+            const top = [];
+
+            for (let i = 0; i < segments; i++) {
+                const angle = 2 * Math.PI * i / segments;
+                bottom.push(addVertex(Math.cos(angle), -1, Math.sin(angle)));
+                top.push(addVertex(Math.cos(angle), 1, Math.sin(angle)));
+            }
+
+            for (let i = 0; i < segments; i++) {
+                const next = (i + 1) % segments;
+                faces.push([bottom[i], bottom[next], top[next], top[i]]);
+            }
+
+            faces.push([...bottom].reverse());
+            faces.push([...top]);
+        }
+        else if (shape === 'cone') {
+            const segments = resolution;
+            const bottom = [];
+
+            for (let i = 0; i < segments; i++) {
+                const angle = 2 * Math.PI * i / segments;
+                bottom.push(addVertex(Math.cos(angle), -1, Math.sin(angle)));
+            }
+
+            const apex = addVertex(0, 1, 0);
+
+            for (let i = 0; i < segments; i++) {
+                const next = (i + 1) % segments;
+                faces.push([bottom[i], bottom[next], apex]);
+            }
+
+            faces.push([...bottom].reverse());
+        }
+
+        // Получаем уникальные рёбра из списка граней.
+        const edgeMap = new Map();
+
+        faces.forEach(face => {
+            for (let i = 0; i < face.length; i++) {
+                const a = face[i];
+                const b = face[(i + 1) % face.length];
+                const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+
+                if (!edgeMap.has(key)) {
+                    edgeMap.set(key, [a, b]);
+                }
+            }
+        });
+
+        return {
+            vertices,
+            faces,
+            edges: Array.from(edgeMap.values())
+        };
+    }
+
+    function getMesh(shape, resolution) {
+        const key = `${shape}-${resolution}`;
+
+        if (cachedMesh && cachedMeshKey === key) {
+            return cachedMesh;
+        }
+
+        cachedMesh = buildMesh(shape, resolution);
+        cachedMeshKey = key;
+        return cachedMesh;
+    }
+
+    // --------------------------------------------------
+    // Поворот фигуры
+    // --------------------------------------------------
+
+    function rotatePoint(point) {
+        const ax = rotX * Math.PI / 180;
+        const ay = rotY * Math.PI / 180;
+        const az = rotZ * Math.PI / 180;
+
+        const cx = Math.cos(ax);
+        const sx = Math.sin(ax);
+        const cy = Math.cos(ay);
+        const sy = Math.sin(ay);
+        const cz = Math.cos(az);
+        const sz = Math.sin(az);
+
+        let { x, y, z } = point;
+
+        [y, z] = [
+            y * cx - z * sx,
+            y * sx + z * cx
+        ];
+
+        [x, z] = [
+            x * cy + z * sy,
+            -x * sy + z * cy
+        ];
+
+        [x, y] = [
+            x * cz - y * sz,
+            x * sz + y * cz
+        ];
+
+        return { x, y, z };
+    }
+
+    // --------------------------------------------------
+    // Перспективная проекция
+    // --------------------------------------------------
+
+    function projectVertices(vertices, width, height) {
+        const temporary = vertices.map(point => {
+            const depth = CAMERA_DISTANCE - point.z;
+            const perspective = CAMERA_DISTANCE / depth;
+
+            return {
+                x: point.x * perspective,
+                y: point.y * perspective * 0.52,
+                depth
+            };
+        });
+
+        let maxX = 0;
+        let maxY = 0;
+
+        temporary.forEach(point => {
+            maxX = Math.max(maxX, Math.abs(point.x));
+            maxY = Math.max(maxY, Math.abs(point.y));
+        });
+
+        maxX = Math.max(maxX, 0.1);
+        maxY = Math.max(maxY, 0.1);
+
+        const availableX = Math.max(1, width * 0.42);
+        const availableY = Math.max(1, height * 0.42);
+
+        const scale = Math.min(
+            availableX / maxX,
+            availableY / maxY
+        ) * (currentZoom / 100);
+
+        const centerX = width / 2 + offsetX * width / 200;
+        const centerY = height / 2 + offsetY * height / 200;
+
+        return temporary.map(point => ({
+            x: centerX + point.x * scale,
+            y: centerY - point.y * scale,
+            depth: point.depth
+        }));
+    }
+
+    // --------------------------------------------------
+    // Растеризация граней и буфер глубины
+    // --------------------------------------------------
+
+    function cross(ax, ay, bx, by, px, py) {
+        return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    }
+
+    function normalizeVector(v) {
+        const length = Math.hypot(v.x, v.y, v.z) || 1;
+
+        return {
+            x: v.x / length,
+            y: v.y / length,
+            z: v.z / length
+        };
+    }
+
+    function getFaceBrightness(a, b, c) {
+        const ab = {
+            x: b.x - a.x,
+            y: b.y - a.y,
+            z: b.z - a.z
+        };
+
+        const ac = {
+            x: c.x - a.x,
+            y: c.y - a.y,
+            z: c.z - a.z
+        };
+
+        const normal = normalizeVector({
+            x: ab.y * ac.z - ab.z * ac.y,
+            y: ab.z * ac.x - ab.x * ac.z,
+            z: ab.x * ac.y - ab.y * ac.x
+        });
+
+        const light = normalizeVector({ x: -0.4, y: 0.65, z: 1 });
+        const lightValue = Math.abs(
+            normal.x * light.x +
+            normal.y * light.y +
+            normal.z * light.z
+        );
+
+        return 0.22 + 0.78 * lightValue;
+    }
+
+    function rasterizeTriangle(a, b, c, brightness, width, height, surface) {
+        const area = cross(a.x, a.y, b.x, b.y, c.x, c.y);
+        if (Math.abs(area) < 0.0001) return;
+
+        const minX = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x)));
+        const maxX = Math.min(width - 1, Math.ceil(Math.max(a.x, b.x, c.x)));
+        const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y)));
+        const maxY = Math.min(height - 1, Math.ceil(Math.max(a.y, b.y, c.y)));
+
+        for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+                const px = x + 0.5;
+                const py = y + 0.5;
+
+                const wa = cross(b.x, b.y, c.x, c.y, px, py) / area;
+                const wb = cross(c.x, c.y, a.x, a.y, px, py) / area;
+                const wc = 1 - wa - wb;
+
+                if (wa < -0.001 || wb < -0.001 || wc < -0.001) {
+                    continue;
+                }
+
+                const inverseDepth =
+                    wa / a.depth +
+                    wb / b.depth +
+                    wc / c.depth;
+
+                const depth = 1 / inverseDepth;
+                const index = y * width + x;
+
+                if (depth < surface.depth[index]) {
+                    surface.depth[index] = depth;
+                    surface.mask[index] = 1;
+                    surface.brightness[index] = brightness;
+                }
+            }
+        }
+    }
+
+    function rasterizeSurface(faces, vertices, projected, width, height) {
+        const size = width * height;
+
+        const surface = {
+            depth: new Float32Array(size),
+            mask: new Uint8Array(size),
+            brightness: new Float32Array(size)
+        };
+
+        surface.depth.fill(Infinity);
+
+        faces.forEach(face => {
+            for (let i = 1; i < face.length - 1; i++) {
+                const ia = face[0];
+                const ib = face[i];
+                const ic = face[i + 1];
+
+                const brightness = getFaceBrightness(
+                    vertices[ia],
+                    vertices[ib],
+                    vertices[ic]
+                );
+
+                rasterizeTriangle(
+                    projected[ia],
+                    projected[ib],
+                    projected[ic],
+                    brightness,
+                    width,
+                    height,
+                    surface
+                );
+            }
+        });
+
+        return surface;
+    }
+
+    // --------------------------------------------------
+    // Преобразование яркости в символ выбранной палитры
+    // --------------------------------------------------
+
+    function brightnessToChar(brightness) {
+        // Небольшой минимальный уровень не даёт поверхности исчезнуть
+        // в палитрах с коротким диапазоном символов.
+        const level = 0.12 + Math.max(0, Math.min(1, brightness)) * 0.88;
+        return getPaletteChar(level);
+    }
+
+    // --------------------------------------------------
+    // Отрисовка рёбер с проверкой глубины
+    // --------------------------------------------------
+
+    function drawEdge(grid, depthBuffer, a, b, width, height, edgeChar) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+
+        const steps = Math.max(
+            1,
+            Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2)
+        );
+
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = Math.round(a.x + dx * t);
+            const y = Math.round(a.y + dy * t);
+
+            if (x < 0 || x >= width || y < 0 || y >= height) {
+                continue;
+            }
+
+            const inverseDepth = (1 - t) / a.depth + t / b.depth;
+            const lineDepth = 1 / inverseDepth;
+            const index = y * width + x;
+
+            // Рёбра, оказавшиеся за передней поверхностью, не рисуем.
+            if (
+                lineDepth <= depthBuffer[index] + 0.25 ||
+                !Number.isFinite(depthBuffer[index])
+            ) {
+                grid[y][x] = edgeChar;
+            }
+        }
+    }
+
+    // --------------------------------------------------
+    // Основная ASCII-отрисовка
+    // --------------------------------------------------
+
+    function renderAscii(mesh, projected, surface, width, height) {
+        const grid = Array.from(
+            { length: height },
+            () => Array(width).fill(' ')
+        );
+
+        const mode = ui.renderMode.value;
+        const palette = getCurrentPalette();
+        const edgeChar = palette[palette.length - 1];
+
+        // Заливка граней.
+        if (mode === 'solid' || mode === 'combined') {
+            for (let i = 0; i < surface.mask.length; i++) {
+                if (!surface.mask[i]) continue;
+
+                const x = i % width;
+                const y = Math.floor(i / width);
+                grid[y][x] = brightnessToChar(surface.brightness[i]);
+            }
+        }
+
+        // Негатив: символами заполняется пространство вокруг фигуры.
+        if (mode === 'negative') {
+            const xs = projected.map(point => point.x);
+            const ys = projected.map(point => point.y);
+
+            const minX = Math.max(0, Math.floor(Math.min(...xs)));
+            const maxX = Math.min(width - 1, Math.ceil(Math.max(...xs)));
+            const minY = Math.max(0, Math.floor(Math.min(...ys)));
+            const maxY = Math.min(height - 1, Math.ceil(Math.max(...ys)));
+
+            const centerX = (minX + maxX) / 2;
+            const centerY = (minY + maxY) / 2;
+            const halfWidth = Math.max(1, (maxX - minX) / 2);
+            const halfHeight = Math.max(1, (maxY - minY) / 2);
+
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    const index = y * width + x;
+
+                    // Поверхность фигуры оставляем пустой.
+                    if (surface.mask[index]) continue;
+
+                    const dx = (x - centerX) / halfWidth;
+                    const dy = (y - centerY) / halfHeight;
+                    const distance = Math.min(
+                        1,
+                        Math.sqrt(dx * dx + dy * dy) / Math.SQRT2
+                    );
+
+                    // Та же палитра, что и для заливки, но применяется
+                    // только к пространству за пределами силуэта.
+                    const level = 0.15 + distance * 0.85;
+                    grid[y][x] = getPaletteChar(level);
+                }
+            }
+        }
+
+        // Видимые рёбра.
+        if (mode === 'edges' || mode === 'combined') {
+            mesh.edges.forEach(([a, b]) => {
+                drawEdge(
+                    grid,
+                    surface.depth,
+                    projected[a],
+                    projected[b],
+                    width,
+                    height,
+                    edgeChar
+                );
+            });
+        }
+
+        // Вершины фигуры.
+        if (mode === 'points') {
+            projected.forEach(point => {
+                const x = Math.round(point.x);
+                const y = Math.round(point.y);
+
+                if (x < 0 || x >= width || y < 0 || y >= height) {
+                    return;
+                }
+
+                const index = y * width + x;
+
+                if (
+                    point.depth <= surface.depth[index] + 0.25 ||
+                    !Number.isFinite(surface.depth[index])
+                ) {
+                    grid[y][x] = edgeChar;
+                }
+            });
+        }
+
+        return grid
+            .map(row => row.join('').replace(/\s+$/g, ''))
+            .join('\n');
+    }
+
+    // --------------------------------------------------
+    // Обновление изображения
+    // --------------------------------------------------
+
+    function updateDisplay() {
+        const mesh = getMesh(ui.shape.value, currentResolution);
+        const rotated = mesh.vertices.map(rotatePoint);
+
+        const projected = projectVertices(
+            rotated,
+            displayWidth,
+            displayHeight
+        );
+
+        const surface = rasterizeSurface(
+            mesh.faces,
+            rotated,
+            projected,
+            displayWidth,
+            displayHeight
+        );
+
+        display.textContent = renderAscii(
+            mesh,
+            projected,
+            surface,
+            displayWidth,
+            displayHeight
+        );
+
+        shapeCaption.textContent = ui.shape.value.toUpperCase();
+    }
+
+    // --------------------------------------------------
+    // Размеры области просмотра
+    // --------------------------------------------------
+
+    function updateDimensions() {
+        const style = getComputedStyle(display);
+        const paddingX =
+            parseFloat(style.paddingLeft) +
+            parseFloat(style.paddingRight);
+        const paddingY =
+            parseFloat(style.paddingTop) +
+            parseFloat(style.paddingBottom);
+
+        const availableWidth = displayWrap.clientWidth - paddingX;
+        const availableHeight = displayWrap.clientHeight - paddingY;
+
+        if (availableWidth <= 0 || availableHeight <= 0) return;
+
+        displayWidth = Math.max(
+            20,
+            Math.floor(availableWidth / (currentFontSize * 0.61))
+        );
+
+        displayHeight = Math.max(
+            8,
+            Math.floor(availableHeight / (currentFontSize * 1.15))
+        );
+
+        updateDisplay();
+    }
+
+    // --------------------------------------------------
+    // Подписи значений
+    // --------------------------------------------------
+
+    function setValueLabels() {
+        values.x.textContent = `${Math.round(rotX)}°`;
+        values.y.textContent = `${Math.round(rotY)}°`;
+        values.z.textContent = `${Math.round(rotZ)}°`;
+        values.zoom.textContent = `${currentZoom}%`;
+
+        values.offsetX.textContent = `${offsetX > 0 ? '+' : ''}${offsetX}%`;
+        values.offsetY.textContent = `${offsetY > 0 ? '+' : ''}${offsetY}%`;
+
+        values.font.textContent = `${currentFontSize} px`;
+        values.resolution.textContent = currentResolution;
+        values.speed.textContent = `${Number(ui.animationSpeed.value).toFixed(1)}°/кадр`;
+    }
+
+    function syncRotationInputs() {
+        ui.rotationX.value = Math.round(rotX);
+        ui.rotationY.value = Math.round(rotY);
+        ui.rotationZ.value = Math.round(rotZ);
+        setValueLabels();
+    }
+
+    // --------------------------------------------------
+    // Обработчики настроек
+    // --------------------------------------------------
+
+    ui.shape.addEventListener('change', updateDisplay);
+
+    ui.renderMode.addEventListener('change', () => {
+        const descriptions = {
+            edges: 'Отображаются только видимые рёбра фигуры.',
+            solid: 'Поверхности граней заполняются символами с учётом освещения.',
+            combined: 'Объёмная фигура с заливкой и видимыми рёбрами.',
+            negative: 'Символами заполняется область вокруг силуэта.',
+            points: 'Отображаются вершины фигуры.'
+        };
+
+        modeDescription.textContent = descriptions[ui.renderMode.value];
+        updateDisplay();
+    });
+
+    ui.palette.addEventListener('change', () => {
+        paletteDescription.textContent = PALETTE_DESCRIPTIONS[ui.palette.value]
+            || PALETTE_DESCRIPTIONS.classic;
+        updateDisplay();
+    });
+
+    ui.rotationX.addEventListener('input', () => {
+        rotX = Number(ui.rotationX.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.rotationY.addEventListener('input', () => {
+        rotY = Number(ui.rotationY.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.rotationZ.addEventListener('input', () => {
+        rotZ = Number(ui.rotationZ.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.zoom.addEventListener('input', () => {
+        currentZoom = Number(ui.zoom.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.offsetX.addEventListener('input', () => {
+        offsetX = Number(ui.offsetX.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.offsetY.addEventListener('input', () => {
+        offsetY = Number(ui.offsetY.value);
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.fontSize.addEventListener('input', () => {
+        currentFontSize = Number(ui.fontSize.value);
+        display.style.fontSize = `${currentFontSize}px`;
+        setValueLabels();
+        updateDimensions();
+    });
+
+    ui.resolution.addEventListener('input', () => {
+        currentResolution = Number(ui.resolution.value);
+        cachedMesh = null;
+        setValueLabels();
+        updateDisplay();
+    });
+
+    ui.animationSpeed.addEventListener('input', setValueLabels);
+
+    // --------------------------------------------------
+    // Случайная фигура
+    // --------------------------------------------------
+
+    function randomize() {
+        const shapes = Array.from(ui.shape.options).map(option => option.value);
+        ui.shape.value = shapes[Math.floor(Math.random() * shapes.length)];
+
+        rotX = Math.floor(Math.random() * 361);
+        rotY = Math.floor(Math.random() * 361);
+        rotZ = Math.floor(Math.random() * 361);
+
+        currentZoom = 25 + Math.floor(Math.random() * 46) * 5;
+        offsetX = Math.floor(Math.random() * 41) - 20;
+        offsetY = Math.floor(Math.random() * 41) - 20;
+        currentResolution = 10 + Math.floor(Math.random() * 16) * 2;
+
+        ui.zoom.value = currentZoom;
+        ui.offsetX.value = offsetX;
+        ui.offsetY.value = offsetY;
+        ui.resolution.value = currentResolution;
+
+        cachedMesh = null;
+        syncRotationInputs();
+        updateDisplay();
+    }
+
+    // --------------------------------------------------
+    // Сброс положения
+    // --------------------------------------------------
+
+    function resetView() {
+        rotX = 20;
+        rotY = 45;
+        rotZ = 0;
+        currentZoom = 100;
+        offsetX = 0;
+        offsetY = 0;
+
+        ui.zoom.value = currentZoom;
+        ui.offsetX.value = offsetX;
+        ui.offsetY.value = offsetY;
+
+        syncRotationInputs();
+        updateDisplay();
+        notify('Положение фигуры сброшено');
+    }
+
+    // --------------------------------------------------
+    // Автоматическое вращение
+    // --------------------------------------------------
+
+    function normalizeAngle(value) {
+        return ((value % 360) + 360) % 360;
+    }
+
+    function animate(timestamp) {
+        if (!isAnimating) return;
+
+        if (!lastAnimationTime) {
+            lastAnimationTime = timestamp;
+        }
+
+        const deltaTime = Math.min(50, timestamp - lastAnimationTime);
+        lastAnimationTime = timestamp;
+
+        const speed = Number(ui.animationSpeed.value);
+        const direction = ui.reverseRotation.checked ? -1 : 1;
+        const delta = speed * (deltaTime / 16.67) * direction;
+        const axis = ui.animationAxis.value;
+
+        if (axis === 'x' || axis === 'xyz') {
+            rotX = normalizeAngle(rotX + delta);
+        }
+        if (axis === 'y' || axis === 'xyz') {
+            rotY = normalizeAngle(rotY + delta);
+        }
+        if (axis === 'z' || axis === 'xyz') {
+            rotZ = normalizeAngle(rotZ + delta);
+        }
+
+        syncRotationInputs();
+        updateDisplay();
+        animationId = requestAnimationFrame(animate);
+    }
+
+    function toggleAnimation() {
+        isAnimating = !isAnimating;
+
+        if (isAnimating) {
+            animateBtn.textContent = 'Остановить вращение';
+            lastAnimationTime = 0;
+            animationId = requestAnimationFrame(animate);
+        } else {
+            animateBtn.textContent = 'Запустить вращение';
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+    }
+
+    // --------------------------------------------------
+    // Копирование ASCII
+    // --------------------------------------------------
+
+    async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(text);
+        }
+
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+
+        const success = document.execCommand('copy');
+        helper.remove();
+
+        if (!success) {
+            throw new Error('Copy failed');
+        }
+    }
+
+    async function copyCurrentAscii() {
+        try {
+            await copyText(display.textContent);
+            notify('ASCII-текст скопирован');
+        } catch {
+            notify('Не удалось скопировать текст');
+        }
+    }
+
+    // --------------------------------------------------
+    // Сохранение PNG
+    // --------------------------------------------------
+
+    function saveImage() {
+        const text = display.textContent;
+        const lines = text.split('\n');
+        const lineHeight = currentFontSize * 1.25;
+        const charWidth = currentFontSize * 0.61;
+
+        const maxLength = Math.max(1, ...lines.map(line => line.length));
+        const width = Math.max(420, maxLength * charWidth + 44);
+        const height = Math.max(240, lines.length * lineHeight + 44);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(width);
+        canvas.height = Math.ceil(height);
+
+        const context = canvas.getContext('2d');
+        if (!context) {
+            notify('Не удалось создать изображение');
+            return;
+        }
+
+        context.fillStyle = '#17151e';
+        context.fillRect(0, 0, width, height);
+        context.font = `${currentFontSize}px Consolas, "Courier New", monospace`;
+        context.fillStyle = '#c6b3ff';
+        context.textBaseline = 'top';
+
+        lines.forEach((line, index) => {
+            context.fillText(line, 22, 20 + index * lineHeight);
+        });
+
+        context.strokeStyle = 'rgba(180,154,255,.6)';
+        context.lineWidth = 1;
+        context.strokeRect(8, 8, width - 16, height - 16);
+
+        const link = document.createElement('a');
+        link.download = `ascii-${ui.shape.value}-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        notify('Изображение сохранено');
+    }
+
+    // --------------------------------------------------
+    // Кнопки
+    // --------------------------------------------------
+
+    document.getElementById('randomBtn').addEventListener('click', randomize);
+    document.getElementById('resetBtn').addEventListener('click', resetView);
+    animateBtn.addEventListener('click', toggleAnimation);
+    document.getElementById('copyBtn').addEventListener('click', copyCurrentAscii);
+    document.getElementById('saveBtn').addEventListener('click', saveImage);
+
+    toggleSettings.addEventListener('click', () => {
+        const hidden = settingsPanel.classList.toggle('is-hidden');
+
+        toggleSettings.textContent = hidden
+            ? 'Показать настройки'
+            : 'Скрыть настройки';
+
+        toggleSettings.setAttribute('aria-expanded', String(!hidden));
+        requestAnimationFrame(updateDimensions);
+    });
+
+    // --------------------------------------------------
+    // Горячие клавиши
+    // --------------------------------------------------
+
+    document.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+        const tag = event.target?.tagName;
+        if (
+            ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag) ||
+            event.target?.isContentEditable
+        ) {
+            return;
+        }
+
+        switch (event.code) {
+            case 'KeyR':
+                randomize();
+                break;
+            case 'KeyA':
+                toggleAnimation();
+                break;
+            case 'KeyC':
+                copyCurrentAscii();
+                break;
+            case 'KeyS':
+                saveImage();
+                break;
+        }
+    });
+
+    // --------------------------------------------------
+    // Изменение размеров окна
+    // --------------------------------------------------
+
+    if ('ResizeObserver' in window) {
+        const resizeObserver = new ResizeObserver(updateDimensions);
+        resizeObserver.observe(displayWrap);
+    } else {
+        window.addEventListener('resize', updateDimensions);
+    }
+
+    // --------------------------------------------------
+    // Инициализация
+    // --------------------------------------------------
+
+    setValueLabels();
+    display.style.fontSize = `${currentFontSize}px`;
+    modeDescription.textContent = 'Объёмная фигура с заливкой и видимыми рёбрами.';
+    paletteDescription.textContent = PALETTE_DESCRIPTIONS[ui.palette.value];
+    updateDimensions();
+})();
+</script>
 </body>
 </html>

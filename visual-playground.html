@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="images/afk.ico" type="image/x-icon">
+  <title>Visual Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#202027; --panel:rgba(43,42,52,.76); --line:rgba(190,174,255,.2); --text:#f0edf7; --muted:#b0a9bf; --accent:#a78bfa; }
+    * { box-sizing:border-box; }
+    html,body { width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif; }
+    canvas { position:fixed;inset:0;width:100%;height:100%;display:block; }
+    .ui { position:fixed;z-index:2;left:50%;bottom:26px;transform:translateX(-50%);width:min(560px,calc(100% - 28px));padding:17px 19px;border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 55px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06); }
+    .topline { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px; }
+    .brand { font:600 1rem 'Unbounded',sans-serif;letter-spacing:-.04em;color:#e8ddff; }
+    .counter { color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums; }
+    .effect-name { margin-bottom:5px;font-weight:800;font-size:1.08rem; }
+    .hint { color:var(--muted);font-size:.86rem;line-height:1.5; }
+    .controls { display:flex;gap:9px;margin-top:15px; }
+    button { flex:1;min-height:42px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.055);color:var(--text);font:800 .9rem 'Manrope',sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s; }
+    button:hover { transform:translateY(-1px);background:rgba(167,139,250,.15);border-color:rgba(190,174,255,.45); }
+    button.primary { background:linear-gradient(135deg,#7657c9,#9878e8);border-color:transparent; }
+    .side-hint { position:fixed;top:50%;z-index:1;transform:translateY(-50%);padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(43,42,52,.48);color:rgba(240,237,247,.72);font-size:.78rem;backdrop-filter:blur(10px);pointer-events:none; }
+    .side-hint.left { left:18px; }.side-hint.right { right:18px; }
+    @media(max-width:600px) { .ui{bottom:12px;padding:15px;border-radius:18px}.side-hint{display:none}.brand{font-size:.85rem}.hint{font-size:.8rem} }
+    @media(prefers-reduced-motion:reduce) { button{transition:none} }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div class="side-hint left">← Предыдущий эффект</div>
+  <div class="side-hint right">Следующий эффект →</div>
+  <section class="ui" aria-live="polite">
+    <div class="topline"><div class="brand">VISUAL PLAYGROUND</div><div class="counter" id="counter">01 / 06</div></div>
+    <div class="effect-name" id="effectName">Частицы и линии</div>
+    <div class="hint" id="effectHint">Связанные частицы плавно движутся по экрану. Переключай эффекты кнопками или кликом по краям.</div>
+    <div class="controls">
+      <button id="prevBtn" type="button">← Назад</button>
+      <button id="nextBtn" class="primary" type="button">Далее →</button>
+    </div>
+  </section>
+
+<script>
+(() => {
+  const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+  const nameEl=document.getElementById('effectName'),hintEl=document.getElementById('effectHint'),counterEl=document.getElementById('counter');
+  let w=0,h=0,dpr=1,currentEffect=0,animationId=null;
+  const effects=[];
+
+  function resize() {
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    w=window.innerWidth;h=window.innerHeight;
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    canvas.style.width=w+'px';canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize',resize);resize();
+
+  effects.push({
+    title:'Частицы и линии',hint:'Связанные частицы плавно движутся по экрану.',
+    init() {
+      const count=Math.min(100,Math.max(45,Math.floor(w*h/13000)));
+      const particles=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,r:Math.random()*2+1}));
+      const draw=()=>{
+        ctx.fillStyle='rgba(32,32,39,.22)';ctx.fillRect(0,0,w,h);
+        for(let i=0;i<particles.length;i++){
+          const p=particles[i];p.x+=p.vx;p.y+=p.vy;
+          if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='#d9ccff';ctx.fill();
+          for(let j=i+1;j<particles.length;j++){const q=particles[j],dist=Math.hypot(p.x-q.x,p.y-q.y);if(dist<115){ctx.strokeStyle=`rgba(190,174,255,${(1-dist/115)*.42})`;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}}
+        }
+        animationId=requestAnimationFrame(draw);
+      };draw();
+    },cleanup(){cancelAnimationFrame(animationId);ctx.clearRect(0,0,w,h);}
+  });
+
+  effects.push({
+    title:'Градиентные волны',hint:'Медленно меняющийся цветовой градиент заполняет весь экран.',
+    init(){let t=0;const draw=()=>{const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,`hsl(${265+Math.sin(t)*25},48%,${25+Math.sin(t*.7)*8}%)`);g.addColorStop(1,`hsl(${220+Math.cos(t)*30},42%,${17+Math.cos(t*.8)*8}%)`);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);t+=.006;animationId=requestAnimationFrame(draw);};draw();},
+    cleanup(){cancelAnimationFrame(animationId);}
+  });
+
+  effects.push({
+    title:'Пульсирующая орбита',hint:'Светящиеся точки вращаются по нескольким траекториям.',
+    init(){let t=0;const draw=()=>{ctx.fillStyle='rgba(32,32,39,.2)';ctx.fillRect(0,0,w,h);const cx=w/2,cy=h/2,scale=Math.min(w,h)/520;for(let i=0;i<150;i++){const a=t+i*.19,r=(90+Math.sin(t*1.7+i*.13)*30)*scale,x=cx+Math.cos(a)*r,y=cy+Math.sin(a*1.35)*r;ctx.beginPath();ctx.arc(x,y,Math.max(1.2,2.1*scale),0,Math.PI*2);ctx.fillStyle=`rgba(211,196,255,${.35+.55*(i%7)/7})`;ctx.fill();}t+=.012;animationId=requestAnimationFrame(draw);};draw();},
+    cleanup(){cancelAnimationFrame(animationId);}
+  });
+
+  effects.push({
+    title:'Космическое поле',hint:'Звёзды приближаются к зрителю, создавая эффект полёта.',
+    init(){const stars=Array.from({length:260},()=>({x:(Math.random()-.5)*w,y:(Math.random()-.5)*h,z:Math.random()*w+1}));const draw=()=>{ctx.fillStyle='rgba(32,32,39,.5)';ctx.fillRect(0,0,w,h);for(const s of stars){s.z-=2.2;if(s.z<=1){s.x=(Math.random()-.5)*w;s.y=(Math.random()-.5)*h;s.z=w;}const x=(s.x/s.z)*w+w/2,y=(s.y/s.z)*w+w/2,r=Math.max(.4,2.2*(1-s.z/w));ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=`rgba(235,228,255,${Math.min(1,1-s.z/w+.15)})`;ctx.fill();}animationId=requestAnimationFrame(draw);};draw();},
+    cleanup(){cancelAnimationFrame(animationId);}
+  });
+
+  effects.push({
+    title:'Цветные сферы',hint:'Сферы плавно движутся и меняют оттенок.',
+    init(){let t=0;const draw=()=>{ctx.fillStyle='rgba(32,32,39,.22)';ctx.fillRect(0,0,w,h);const scale=Math.min(w/900,h/650);for(let i=0;i<24;i++){const a=t+i*.7,x=w/2+Math.sin(a)*Math.min(390,w*.42),y=h/2+Math.cos(a*1.3)*Math.min(250,h*.36),r=(18+Math.sin(t*2+i)*8)*Math.max(.55,scale);const g=ctx.createRadialGradient(x-r*.3,y-r*.3,1,x,y,r);g.addColorStop(0,'rgba(226,215,255,.95)');g.addColorStop(1,`hsla(${255+i*5},65%,55%,.35)`);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}t+=.012;animationId=requestAnimationFrame(draw);};draw();},
+    cleanup(){cancelAnimationFrame(animationId);}
+  });
+
+  effects.push({
+    title:'DVD Bounce',hint:'Логотип отскакивает от границ экрана и меняет цвет при столкновении.',
+    init(){const logo={x:Math.random()*Math.max(1,w-180),y:Math.random()*Math.max(1,h-90),vx:3,vy:2.2,width:180,height:90,hue:Math.random()*360};const draw=()=>{ctx.fillStyle='rgba(32,32,39,.28)';ctx.fillRect(0,0,w,h);logo.x+=logo.vx;logo.y+=logo.vy;let hit=false;if(logo.x<=0||logo.x+logo.width>=w){logo.vx*=-1;logo.x=Math.max(0,Math.min(w-logo.width,logo.x));hit=true;}if(logo.y<=0||logo.y+logo.height>=h){logo.vy*=-1;logo.y=Math.max(0,Math.min(h-logo.height,logo.y));hit=true;}if(hit)logo.hue=Math.random()*360;ctx.fillStyle=`hsl(${logo.hue},65%,65%)`;ctx.beginPath();ctx.roundRect(logo.x,logo.y,logo.width,logo.height,15);ctx.fill();ctx.fillStyle='#24212d';ctx.font='800 23px Manrope';ctx.textAlign='center';ctx.fillText('y46Hk',logo.x+logo.width/2,logo.y+54);animationId=requestAnimationFrame(draw);};draw();},
+    cleanup(){cancelAnimationFrame(animationId);ctx.clearRect(0,0,w,h);}
+  });
+
+  function switchEffect(direction) {
+    effects[currentEffect].cleanup();
+    currentEffect=(currentEffect+direction+effects.length)%effects.length;
+    const effect=effects[currentEffect];
+    nameEl.textContent=effect.title;hintEl.textContent=effect.hint;
+    counterEl.textContent=`${String(currentEffect+1).padStart(2,'0')} / ${String(effects.length).padStart(2,'0')}`;
+    ctx.clearRect(0,0,w,h);effect.init();
+  }
+  document.getElementById('prevBtn').addEventListener('click',()=>switchEffect(-1));
+  document.getElementById('nextBtn').addEventListener('click',()=>switchEffect(1));
+  document.addEventListener('click',e=>{
+    if(e.target.closest('.ui'))return;
+    const margin=Math.min(100,w*.12);
+    if(e.clientX<margin)switchEffect(-1);
+    else if(e.clientX>w-margin)switchEffect(1);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft')switchEffect(-1);
+    if(e.key==='ArrowRight')switchEffect(1);
+  });
+  effects[0].init();
+})();
+</script>
+</body>
+</html>

@@ -1,866 +1,430 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-	<link rel="icon" href="images/Turnament.ico" type="image/x-icon">
-    <link rel="shortcut icon" href="images/Turnament.ico" type="image/x-icon">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🏆 Универсальный турнир: Аудио / Видео / Фото / Текст</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-            margin: 0;
-            padding: 0;
-        }
-        
-        body {
-            background: linear-gradient(145deg, #0f0f1a 0%, #1a1a2f 100%);
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: #e0e0ff;
-        }
-
-        .app-container {
-            max-width: 1200px;
-            width: 100%;
-            background: rgba(18, 18, 30, 0.9);
-            backdrop-filter: blur(12px);
-            border-radius: 48px;
-            padding: 30px;
-            box-shadow: 0 30px 60px -15px #00000080, inset 0 1px 2px #ffffff1a;
-            border: 1px solid #2a2a45;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 600;
-            background: linear-gradient(135deg, #b4a6ff, #8f9eff);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 10px;
-        }
-
-        .subhead {
-            color: #8a85b8;
-            margin-bottom: 30px;
-            padding-left: 20px;
-            border-left: 4px solid #5d4cbb;
-        }
-
-        /* Переключатель режимов */
-        .mode-switch {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 30px;
-            background: #1e1e36;
-            padding: 8px;
-            border-radius: 60px;
-            border: 1px solid #323252;
-        }
-
-        .mode-btn {
-            flex: 1 1 auto;
-            min-width: 100px;
-            padding: 14px 24px;
-            border: none;
-            border-radius: 50px;
-            background: transparent;
-            color: #a5a1d1;
-            font-weight: 600;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .mode-btn.active {
-            background: linear-gradient(145deg, #4a3f9e, #6050c0);
-            color: white;
-            box-shadow: 0 6px 14px #2e2566;
-        }
-
-        .mode-btn:not(.active):hover {
-            background: #2a2a4a;
-            color: #dbd4ff;
-        }
-
-        /* Зона загрузки/ввода */
-        .input-area {
-            background: #1c1c32;
-            border-radius: 36px;
-            padding: 25px;
-            margin-bottom: 25px;
-            border: 1px solid #34345a;
-        }
-
-        .drop-zone {
-            border: 2px dashed #4a4a78;
-            border-radius: 32px;
-            padding: 45px 20px;
-            text-align: center;
-            background: #21213b;
-            cursor: pointer;
-            transition: 0.2s;
-            margin-bottom: 20px;
-        }
-
-        .drop-zone.dragover {
-            border-color: #b28aff;
-            background: #2b2b4d;
-            box-shadow: 0 0 25px #6b4fcf;
-        }
-
-        .file-list {
-            background: #16162b;
-            border-radius: 28px;
-            padding: 20px;
-            max-height: 200px;
-            overflow-y: auto;
-            border: 1px solid #37375b;
-            margin: 20px 0;
-        }
-
-        .file-item {
-            display: inline-block;
-            background: #2a2a4e;
-            padding: 8px 18px;
-            border-radius: 40px;
-            margin: 4px 6px 4px 0;
-            font-size: 0.9rem;
-            color: #ccc4ff;
-            border: 1px solid #4b4b7a;
-        }
-
-        .text-input-area {
-            margin: 20px 0;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 200px;
-            padding: 20px;
-            background: #111126;
-            border: 2px solid #34345c;
-            border-radius: 28px;
-            color: white;
-            font-size: 1rem;
-            line-height: 1.5;
-            resize: vertical;
-            font-family: inherit;
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: #8066ff;
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin: 25px 0;
-        }
-
-        button {
-            background: #2f2f55;
-            border: none;
-            color: white;
-            padding: 15px 30px;
-            border-radius: 60px;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: 0.2s;
-            border: 1px solid #4a4a78;
-            box-shadow: 0 8px 16px #00000040;
-            flex: 1 1 auto;
-        }
-
-        button.primary {
-            background: linear-gradient(145deg, #6c4eff, #9575ff);
-            border: none;
-            box-shadow: 0 8px 20px #4b3599;
-        }
-
-        button:disabled {
-            opacity: 0.4;
-            pointer-events: none;
-        }
-
-        button:hover:not(:disabled) {
-            transform: translateY(-3px);
-            filter: brightness(1.15);
-        }
-
-        /* Турнирная зона */
-        .tournament-area {
-            background: #18182e;
-            border-radius: 42px;
-            padding: 25px;
-            margin: 25px 0;
-            border: 1px solid #40406a;
-        }
-
-        .progress {
-            text-align: center;
-            margin-bottom: 25px;
-            font-size: 1.2rem;
-            color: #bdb4ff;
-        }
-
-        .vs-container {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        .card {
-            flex: 1 1 300px;
-            min-width: 280px;
-            background: #242442;
-            border-radius: 36px;
-            padding: 25px 20px;
-            text-align: center;
-            border: 2px solid #3d3d68;
-            transition: 0.15s;
-            box-shadow: 0 15px 30px #0b0b18;
-        }
-
-        .card:hover {
-            border-color: #9f8bff;
-            background: #2a2a50;
-        }
-
-        .card-title {
-            font-weight: 600;
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            word-break: break-word;
-            color: #dfd7ff;
-        }
-
-        .preview {
-            margin: 15px 0;
-            max-width: 100%;
-            border-radius: 24px;
-            background: #121225;
-        }
-
-        audio, video, img {
-            width: 100%;
-            border-radius: 24px;
-            max-height: 250px;
-            object-fit: contain;
-            background: #0a0a1a;
-        }
-
-        .text-preview {
-            max-height: 200px;
-            overflow-y: auto;
-            padding: 15px;
-            background: #0c0c22;
-            border-radius: 24px;
-            text-align: left;
-            white-space: pre-wrap;
-            font-size: 1rem;
-            border: 1px solid #3a3a60;
-        }
-
-        .vs-divider {
-            font-size: 2.8rem;
-            font-weight: 800;
-            color: #8f7cff;
-            text-shadow: 0 0 20px #735eff;
-            background: #1f1f3b;
-            width: 80px;
-            height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            border: 3px solid #6250b0;
-        }
-
-        .choose-btn {
-            background: #4b4080;
-            border: none;
-            color: white;
-            padding: 14px 30px;
-            border-radius: 40px;
-            font-weight: 700;
-            font-size: 1.1rem;
-            margin-top: 20px;
-            width: 100%;
-            max-width: 220px;
-        }
-
-        .results-block {
-            background: #131326;
-            border-radius: 42px;
-            padding: 30px;
-            margin-top: 25px;
-        }
-
-        .result-item {
-            display: flex;
-            align-items: center;
-            padding: 15px 20px;
-            border-bottom: 1px solid #2f2f53;
-            font-size: 1.1rem;
-        }
-
-        .result-rank {
-            font-size: 1.8rem;
-            font-weight: 800;
-            min-width: 70px;
-            color: #b6a2ff;
-        }
-
-        .result-name {
-            flex: 1;
-            margin-left: 15px;
-        }
-
-        .footer-note {
-            margin-top: 25px;
-            color: #7a75ad;
-            font-size: 0.9rem;
-            text-align: center;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="images/Turnament.ico" type="image/x-icon">
+  <title>Турнир всего</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #202027;
+      --surface: rgba(43, 42, 52, .78);
+      --surface-2: rgba(51, 48, 62, .82);
+      --surface-3: #302e39;
+      --line: rgba(190, 174, 255, .16);
+      --line-hover: rgba(190, 174, 255, .36);
+      --text: #f0edf7;
+      --muted: #aaa4ba;
+      --accent: #a78bfa;
+      --accent-2: #c4b5fd;
+      --shadow: 0 22px 60px rgba(8, 7, 15, .28);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; padding: 32px 18px; color: var(--text);
+      font-family: 'Manrope', sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(139, 92, 246, .13), transparent 34%),
+        radial-gradient(ellipse at 92% 18%, rgba(167, 139, 250, .08), transparent 30%),
+        var(--bg);
+    }
+    button, input, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .app-container {
+      width: min(1120px, 100%); margin: 0 auto; padding: clamp(20px, 4vw, 42px);
+      border: 1px solid var(--line); border-radius: 34px;
+      background: linear-gradient(145deg, rgba(48, 46, 58, .88), rgba(36, 35, 44, .86));
+      box-shadow: var(--shadow), inset 0 1px rgba(255,255,255,.055);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    }
+    h1, h2, .section-title { font-family: 'Unbounded', sans-serif; }
+    h1 { font-size: clamp(1.65rem, 4vw, 2.45rem); line-height: 1.25; letter-spacing: -.055em; color: #e8ddff; margin-bottom: 12px; }
+    .subhead { color: var(--muted); margin-bottom: 30px; padding-left: 15px; border-left: 3px solid var(--accent); line-height: 1.7; }
+    .volume-control, .input-area, .file-list, .tournament-area, .results-block {
+      border: 1px solid var(--line); background: var(--surface); backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px rgba(255,255,255,.035);
+    }
+    .volume-control { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:16px 20px; border-radius:var(--radius-lg); margin-bottom:22px; }
+    .volume-label { color:#e4dcf8; font-weight:800; white-space:nowrap; }
+    .volume-slider { flex:1 1 180px; min-width:120px; accent-color:var(--accent); cursor:pointer; }
+    .volume-value { min-width:48px; color:var(--accent-2); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+    .mode-switch { display:flex; flex-wrap:wrap; gap:7px; padding:7px; margin-bottom:22px; border:1px solid var(--line); border-radius:20px; background:rgba(25,24,32,.48); }
+    .mode-btn { flex:1 1 130px; min-height:48px; padding:12px 18px; border:1px solid transparent; border-radius:14px; color:var(--muted); background:transparent; font-weight:800; cursor:pointer; transition:background .2s,border-color .2s,color .2s,transform .2s; }
+    .mode-btn:hover:not(.active) { color:var(--text); background:rgba(255,255,255,.045); }
+    .mode-btn.active { color:#fff; background:linear-gradient(135deg,#7657c9,#9878e8); border-color:rgba(220,207,255,.25); box-shadow:0 7px 20px rgba(111,78,190,.22); }
+    .input-area { padding:22px; border-radius:var(--radius-xl); margin-bottom:18px; }
+    .drop-zone { border:1.5px dashed rgba(183,160,255,.42); border-radius:20px; padding:42px 18px; text-align:center; color:#e4dcf8; background:rgba(123,94,190,.07); cursor:pointer; line-height:1.8; transition:.2s; }
+    .drop-zone:hover,.drop-zone.dragover { border-color:var(--accent); background:rgba(139,92,246,.13); box-shadow:0 0 28px rgba(139,92,246,.12); }
+    .file-list { padding:18px; max-height:190px; overflow:auto; border-radius:18px; margin:18px 0; color:var(--muted); }
+    .file-item { display:inline-block; padding:7px 13px; margin:4px; border:1px solid var(--line); border-radius:30px; color:#e2d8ff; background:rgba(167,139,250,.10); font-size:.88rem; }
+    .text-input-area { margin:2px 0; }
+    textarea { width:100%; min-height:190px; padding:18px; color:var(--text); background:rgba(20,19,27,.56); border:1px solid var(--line); border-radius:18px; outline:none; line-height:1.6; resize:vertical; }
+    textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(167,139,250,.1); }
+    .btn-group { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0; }
+    button.action-btn, .btn-group button, .text-input-area button, .choose-btn {
+      min-height:46px; padding:12px 20px; border:1px solid var(--line-hover); border-radius:14px;
+      color:var(--text); background:rgba(255,255,255,.055); font-weight:800; cursor:pointer;
+      transition:transform .18s,background .18s,border-color .18s,box-shadow .18s;
+    }
+    .btn-group button { flex:1 1 190px; }
+    button.primary { color:#fff; border-color:transparent; background:linear-gradient(135deg,#7657c9,#9b7ce8); box-shadow:0 9px 24px rgba(111,78,190,.22); }
+    button:hover:not(:disabled) { transform:translateY(-2px); border-color:var(--accent); background-color:rgba(167,139,250,.12); }
+    button.primary:hover:not(:disabled) { background:linear-gradient(135deg,#8464d8,#aa8df3); box-shadow:0 12px 26px rgba(111,78,190,.28); }
+    button:disabled { opacity:.38; cursor:not-allowed; box-shadow:none; }
+    .tournament-area { padding:22px; margin:22px 0; border-radius:var(--radius-xl); }
+    .progress { text-align:center; margin-bottom:22px; color:var(--accent-2); font-weight:800; }
+    .vs-container { display:flex; align-items:stretch; justify-content:center; gap:16px; flex-wrap:wrap; }
+    .card { flex:1 1 300px; min-width:0; padding:22px; text-align:center; border:1px solid var(--line); border-radius:22px; background:var(--surface-2); transition:border-color .2s,transform .2s; }
+    .card:hover { border-color:var(--line-hover); transform:translateY(-2px); }
+    .card-title { min-height:2.8em; margin-bottom:16px; color:#eee7ff; font-weight:800; font-size:1.05rem; overflow-wrap:anywhere; }
+    audio,video,img { width:100%; max-height:260px; border-radius:14px; object-fit:contain; background:#17161e; }
+    .text-preview { max-height:220px; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:14px; background:rgba(20,19,27,.58); text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; }
+    .vs-divider { align-self:center; display:grid; place-items:center; flex:0 0 64px; width:64px; height:64px; border:1px solid rgba(190,174,255,.4); border-radius:50%; color:#e9ddff; background:rgba(139,92,246,.14); font-family:'Unbounded',sans-serif; font-size:1.1rem; box-shadow:0 0 28px rgba(139,92,246,.1); }
+    .choose-btn { width:100%; max-width:220px; margin-top:18px; background:rgba(139,92,246,.2); }
+    .results-block { padding:24px; margin-top:22px; border-radius:var(--radius-xl); }
+    h2 { margin-bottom:18px; font-size:1.2rem; color:#e8ddff; }
+    .result-item { display:flex; align-items:center; gap:12px; padding:14px 8px; border-bottom:1px solid rgba(190,174,255,.12); }
+    .result-rank { min-width:88px; color:var(--accent-2); font-size:1.25rem; font-weight:800; font-variant-numeric:tabular-nums; }
+    .result-name { flex:1; overflow-wrap:anywhere; }
+    .ranking-note { margin-bottom:14px; color:var(--muted); line-height:1.6; }
+    .footer-note { margin-top:24px; color:#91899f; font-size:.88rem; text-align:center; line-height:1.6; }
+    ::-webkit-scrollbar { width:9px; height:9px; }
+    ::-webkit-scrollbar-thumb { background:rgba(167,139,250,.35); border-radius:20px; }
+    ::-webkit-scrollbar-track { background:rgba(255,255,255,.035); }
+    @media(max-width:650px) {
+      body { padding:12px 9px; }
+      .app-container { padding:18px 14px; border-radius:24px; }
+      .subhead { margin-bottom:22px; }
+      .volume-control { gap:10px; padding:14px; }
+      .mode-btn { flex-basis:calc(50% - 7px); }
+      .input-area,.tournament-area,.results-block { padding:15px; border-radius:20px; }
+      .vs-divider { flex-basis:48px; width:48px; height:48px; font-size:.9rem; }
+      .card { flex-basis:100%; padding:18px 14px; }
+      .result-rank { min-width:72px; font-size:1.05rem; }
+      .result-item { padding:12px 2px; font-size:.92rem; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
+  </style>
 </head>
 <body>
 <div class="app-container" id="app">
-    <h1>⚡ ТУРНИР ВСЕГО</h1>
-    <div class="subhead">Аудио · Видео · Фото · Текст — выбери лучшее в битвах</div>
+  <h1>ТУРНИР ВСЕГО</h1>
+  <div class="subhead">Аудио · Видео · Фото · Текст — выбери лучшее в честных поединках</div>
 
-    <!-- Переключатель режимов -->
-    <div class="mode-switch" id="modeSwitch">
-        <button class="mode-btn active" data-mode="audio">🎵 Аудио</button>
-        <button class="mode-btn" data-mode="video">🎬 Видео</button>
-        <button class="mode-btn" data-mode="image">🖼️ Фото</button>
-        <button class="mode-btn" data-mode="text">📝 Текст</button>
+  <div class="volume-control">
+    <label class="volume-label" for="masterVolume">🔊 Общая громкость</label>
+    <input class="volume-slider" type="range" id="masterVolume" min="0" max="100" value="100" step="1" aria-label="Общая громкость аудио и видео">
+    <output class="volume-value" id="volumeValue" for="masterVolume">100%</output>
+  </div>
+
+  <div class="mode-switch" id="modeSwitch">
+    <button class="mode-btn active" data-mode="audio">🎵 Аудио</button>
+    <button class="mode-btn" data-mode="video">🎬 Видео</button>
+    <button class="mode-btn" data-mode="image">🖼️ Фото</button>
+    <button class="mode-btn" data-mode="text">📝 Текст</button>
+  </div>
+
+  <div class="input-area" id="inputArea"></div>
+  <div id="itemsList" class="file-list" style="display:none"></div>
+
+  <div class="btn-group">
+    <button id="startBtn" class="primary" disabled>🔀 Перемешать и начать турнир</button>
+    <button id="resetBtn" disabled>↻ Сбросить всё</button>
+  </div>
+
+  <div id="tournamentZone" class="tournament-area" style="display:none">
+    <div class="progress" id="progressText">Раунд 1 · Поединок 1</div>
+    <div class="vs-container" id="vsContainer"></div>
+    <div style="display:flex;justify-content:center;margin-top:22px">
+      <button id="finishEarlyBtn" class="action-btn">🏁 Завершить и показать топ</button>
     </div>
+  </div>
 
-    <!-- Динамическая область ввода -->
-    <div class="input-area" id="inputArea"></div>
-
-    <!-- Список элементов (загруженных или введённых) -->
-    <div id="itemsList" class="file-list" style="display: none;"></div>
-
-    <!-- Кнопки управления -->
-    <div class="btn-group">
-        <button id="startBtn" class="primary" disabled>🔀 Перемешать и начать турнир</button>
-        <button id="resetBtn" disabled>🔄 Сбросить всё</button>
+  <div id="resultsZone" class="results-block" style="display:none">
+    <h2>Итоговый рейтинг</h2>
+    <div id="ranking"></div>
+    <div class="btn-group" style="margin-bottom:0">
+      <button id="downloadResultsBtn" class="primary">📥 Скачать итоги</button>
+      <button id="newTournamentBtn">✨ Новый турнир</button>
     </div>
-
-    <!-- Зона турнира -->
-    <div id="tournamentZone" class="tournament-area" style="display: none;">
-        <div class="progress" id="progressText">Раунд 1 · Поединок 1</div>
-        <div class="vs-container" id="vsContainer"></div>
-        <div style="display: flex; justify-content: center; margin-top: 25px;">
-            <button id="finishEarlyBtn">🏁 Завершить и показать топ</button>
-        </div>
-    </div>
-
-    <!-- Результаты -->
-    <div id="resultsZone" class="results-block" style="display: none;">
-        <h2 style="margin-bottom: 20px;">🏆 Итоговый рейтинг</h2>
-        <div id="ranking"></div>
-        <button id="newTournamentBtn" style="margin-top: 25px; background: #5c4c9a;">✨ Новый турнир</button>
-    </div>
-
-    <div class="footer-note">
-        💡 Для текста: вставь строки (каждая с новой строки) или загрузи .txt
-    </div>
+  </div>
 </div>
 
 <script>
-(function() {
-    // ------ СОСТОЯНИЕ ------
-    let currentMode = 'audio';        // audio, video, image, text
-    let items = [];                  // массив объектов: { id, name, data, type, ... }
-    let tournament = {
-        bracket: [],                  // текущие пары
-        currentIndex: 0,
-        winners: [],
-        roundHistory: [],
-        finalRanking: []
-    };
+(() => {
+  let currentMode = 'audio', items = [], masterVolume = 1;
+  let tournament = createEmptyTournament();
 
-    // DOM элементы
-    const modeSwitch = document.getElementById('modeSwitch');
-    const inputArea = document.getElementById('inputArea');
-    const itemsList = document.getElementById('itemsList');
-    const startBtn = document.getElementById('startBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const tournamentZone = document.getElementById('tournamentZone');
-    const resultsZone = document.getElementById('resultsZone');
-    const progressText = document.getElementById('progressText');
-    const vsContainer = document.getElementById('vsContainer');
-    const rankingDiv = document.getElementById('ranking');
-    const finishEarlyBtn = document.getElementById('finishEarlyBtn');
-    const newTournamentBtn = document.getElementById('newTournamentBtn');
+  function createEmptyTournament() {
+    return { bracket: [], currentIndex: 0, winners: [], roundLosers: [], eliminationGroups: [], roundNumber: 1, alive: [], finalRanking: [], finished: false, provisional: false };
+  }
 
-    // ------ ВСПОМОГАТЕЛЬНЫЕ ------
-    function escapeHtml(unsafe) {
-        return unsafe.replace(/[&<>"]/g, m => {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            if (m === '"') return '&quot;';
-            return m;
-        });
-    }
+  const modeSwitch = document.getElementById('modeSwitch');
+  const inputArea = document.getElementById('inputArea');
+  const itemsList = document.getElementById('itemsList');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const tournamentZone = document.getElementById('tournamentZone');
+  const resultsZone = document.getElementById('resultsZone');
+  const progressText = document.getElementById('progressText');
+  const vsContainer = document.getElementById('vsContainer');
+  const rankingDiv = document.getElementById('ranking');
+  const finishEarlyBtn = document.getElementById('finishEarlyBtn');
+  const newTournamentBtn = document.getElementById('newTournamentBtn');
+  const downloadResultsBtn = document.getElementById('downloadResultsBtn');
+  const masterVolumeSlider = document.getElementById('masterVolume');
+  const volumeValue = document.getElementById('volumeValue');
 
-    function generateId() {
-        return Date.now() + '-' + Math.random().toString(36);
-    }
-
-    // Отрисовка списка загруженного
-    function renderItemsList() {
-        if (items.length === 0) {
-            itemsList.style.display = 'none';
-            return;
-        }
-        itemsList.style.display = 'block';
-        let html = '';
-        items.forEach((item, idx) => {
-            let displayName = item.name.length > 35 ? item.name.slice(0,32)+'…' : item.name;
-            html += `<span class="file-item">${idx+1}. ${escapeHtml(displayName)}</span>`;
-        });
-        itemsList.innerHTML = html + `<span style="margin-left: 12px;">всего: ${items.length}</span>`;
-    }
-
-    // Сброс турнира (сохраняем items)
-    function resetTournamentOnly() {
-        tournament = {
-            bracket: [],
-            currentIndex: 0,
-            winners: [],
-            roundHistory: [],
-            finalRanking: []
-        };
-        tournamentZone.style.display = 'none';
-        resultsZone.style.display = 'none';
-    }
-
-    // Полная очистка
-    function resetAll() {
-        items = [];
-        resetTournamentOnly();
-        renderItemsList();
-        startBtn.disabled = true;
-        resetBtn.disabled = true;
-        // Очистить поля ввода в зависимости от режима
-        renderInputArea();
-    }
-
-    // ------ РЕЖИМЫ: ОТРИСОВКА ИНТЕРФЕЙСА ВВОДА ------
-    function renderInputArea() {
-        const mode = currentMode;
-        let html = '';
-
-        if (mode === 'audio' || mode === 'video' || mode === 'image') {
-            html = `
-                <div class="drop-zone" id="dropZone">
-                    📂 Перетащи файлы сюда или нажми для выбора<br>
-                    <span style="opacity:0.7; font-size:0.9rem;">
-                        ${mode === 'audio' ? 'MP3, M4A' : mode === 'video' ? 'MP4, WebM, MOV' : 'JPG, PNG, GIF, WEBP'}
-                    </span>
-                    <input type="file" id="fileInput" multiple accept="*/*" style="display: none;">
-                </div>
-            `;
-        } else if (mode === 'text') {
-            html = `
-                <div class="text-input-area">
-                    <textarea id="textInput" placeholder="Введи строки (каждая с новой строки)..."></textarea>
-                    <div style="display:flex; gap:12px; margin-top:15px;">
-                        <button id="addTextBtn">➕ Добавить строки</button>
-                        <button id="loadTxtBtn">📄 Загрузить .txt</button>
-                        <input type="file" id="txtFileInput" accept=".txt,text/plain" style="display:none;">
-                    </div>
-                </div>
-            `;
-        }
-
-        inputArea.innerHTML = html;
-
-        // Навесить обработчики для файлового режима
-        if (mode === 'audio' || mode === 'video' || mode === 'image') {
-            const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
-
-            dropZone.addEventListener('click', () => fileInput.click());
-
-            dropZone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropZone.classList.add('dragover');
-            });
-
-            dropZone.addEventListener('dragleave', () => {
-                dropZone.classList.remove('dragover');
-            });
-
-            dropZone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropZone.classList.remove('dragover');
-                const files = Array.from(e.dataTransfer.files);
-                handleFileUpload(files);
-            });
-
-            fileInput.addEventListener('change', (e) => {
-                handleFileUpload(Array.from(e.target.files));
-            });
-        }
-
-        // Обработчики для текстового режима
-        if (mode === 'text') {
-            const addTextBtn = document.getElementById('addTextBtn');
-            const loadTxtBtn = document.getElementById('loadTxtBtn');
-            const txtFileInput = document.getElementById('txtFileInput');
-
-            addTextBtn.addEventListener('click', () => {
-                const textarea = document.getElementById('textInput');
-                const raw = textarea.value;
-                if (!raw.trim()) return;
-                
-                const lines = raw.split(/\r?\n/).filter(line => line.trim() !== '');
-                lines.forEach(line => {
-                    items.push({
-                        id: generateId(),
-                        name: line.slice(0, 60),
-                        data: line,
-                        type: 'text'
-                    });
-                });
-                textarea.value = ''; // очистить
-                renderItemsList();
-                startBtn.disabled = items.length < 2;
-                resetBtn.disabled = false;
-            });
-
-            loadTxtBtn.addEventListener('click', () => {
-                txtFileInput.click();
-            });
-
-            txtFileInput.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const content = ev.target.result;
-                    const lines = content.split(/\r?\n/).filter(line => line.trim() !== '');
-                    lines.forEach(line => {
-                        items.push({
-                            id: generateId(),
-                            name: line.slice(0, 60),
-                            data: line,
-                            type: 'text'
-                        });
-                    });
-                    renderItemsList();
-                    startBtn.disabled = items.length < 2;
-                    resetBtn.disabled = false;
-                };
-                reader.readAsText(file);
-                txtFileInput.value = '';
-            });
-        }
-    }
-
-    // Обработка загрузки файлов для аудио/видео/фото
-    function handleFileUpload(files) {
-        const mode = currentMode;
-        let validFiles = [];
-
-        if (mode === 'audio') {
-            validFiles = files.filter(f => f.type.includes('audio') || f.name.match(/\.(mp3|m4a|wav|ogg)$/i));
-        } else if (mode === 'video') {
-            validFiles = files.filter(f => f.type.includes('video') || f.name.match(/\.(mp4|webm|mov|avi)$/i));
-        } else if (mode === 'image') {
-            validFiles = files.filter(f => f.type.includes('image') || f.name.match(/\.(jpg|jpeg|png|gif|webp)$/i));
-        }
-
-        if (validFiles.length === 0) {
-            alert('Нет подходящих файлов для этого режима');
-            return;
-        }
-
-        validFiles.forEach(f => {
-            items.push({
-                id: generateId(),
-                name: f.name,
-                data: f,
-                type: mode,
-                file: f
-            });
-        });
-
-        renderItemsList();
-        startBtn.disabled = items.length < 2;
-        resetBtn.disabled = false;
-    }
-
-    // ------ ТУРНИРНАЯ ЛОГИКА (универсальная) ------
-    function startTournament() {
-        if (items.length < 2) return;
-
-        resetTournamentOnly();
-        
-        // Перемешать
-        const shuffled = [...items].sort(() => Math.random() - 0.5);
-        
-        // Создать пары первого раунда
-        const matches = [];
-        for (let i = 0; i < shuffled.length; i += 2) {
-            if (i + 1 < shuffled.length) {
-                matches.push({
-                    a: shuffled[i],
-                    b: shuffled[i+1],
-                    winner: null,
-                    round: 0
-                });
-            } else {
-                // Нечётное кол-во — бай
-                matches.push({
-                    a: shuffled[i],
-                    b: null,
-                    winner: shuffled[i],
-                    bye: true,
-                    round: 0
-                });
-            }
-        }
-
-        tournament.bracket = matches;
-        tournament.currentIndex = 0;
-        tournament.winners = [];
-        tournament.roundHistory = [];
-
-        tournamentZone.style.display = 'block';
-        resultsZone.style.display = 'none';
-        
-        showCurrentMatch();
-    }
-
-    function showCurrentMatch() {
-        if (!tournament.bracket.length || tournament.currentIndex >= tournament.bracket.length) {
-            // Попытаться построить следующий раунд
-            if (!tryBuildNextRound()) {
-                finishTournament();
-            }
-            return;
-        }
-
-        const match = tournament.bracket[tournament.currentIndex];
-        
-        // Бай
-        if (match.bye) {
-            tournament.winners.push(match.winner);
-            tournament.currentIndex++;
-            showCurrentMatch();
-            return;
-        }
-
-        // Уже завершён (на всякий случай)
-        if (match.winner) {
-            tournament.currentIndex++;
-            showCurrentMatch();
-            return;
-        }
-
-        // Обновить UI
-        const totalMatches = tournament.bracket.length;
-        progressText.innerText = `Раунд ${tournament.roundHistory.length + 1} · Поединок ${tournament.currentIndex+1} из ${totalMatches}`;
-
-        renderMatch(match);
-    }
-
-    function renderMatch(match) {
-        const a = match.a;
-        const b = match.b;
-
-        // Функция для создания карточки элемента
-        function renderCard(item, side) {
-            const mode = item.type;
-            let previewHtml = '';
-
-            if (mode === 'audio') {
-                const url = URL.createObjectURL(item.data);
-                previewHtml = `<audio controls src="${url}"></audio>`;
-            } else if (mode === 'video') {
-                const url = URL.createObjectURL(item.data);
-                previewHtml = `<video controls src="${url}"></video>`;
-            } else if (mode === 'image') {
-                const url = URL.createObjectURL(item.data);
-                previewHtml = `<img src="${url}" alt="preview">`;
-            } else if (mode === 'text') {
-                previewHtml = `<div class="text-preview">${escapeHtml(item.data)}</div>`;
-            }
-
-            return `
-                <div class="card">
-                    <div class="card-title">${escapeHtml(item.name)}</div>
-                    ${previewHtml}
-                    <button class="choose-btn" data-side="${side}">🏆 Выбрать</button>
-                </div>
-            `;
-        }
-
-        vsContainer.innerHTML = `
-            ${renderCard(a, 'a')}
-            <div class="vs-divider">VS</div>
-            ${renderCard(b, 'b')}
-        `;
-
-        // Обработчики
-        vsContainer.querySelectorAll('.choose-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const side = e.target.getAttribute('data-side');
-                const winner = side === 'a' ? match.a : match.b;
-                
-                // Освободить URL объектов (для файлов)
-                if (match.a.data instanceof File) URL.revokeObjectURL(document.querySelector('audio source, video source, img')?.src);
-                
-                match.winner = winner;
-                tournament.winners.push(winner);
-                
-                tournament.currentIndex++;
-                showCurrentMatch();
-            });
-        });
-    }
-
-    function tryBuildNextRound() {
-        if (tournament.winners.length === 0) return false;
-        
-        // Если один победитель — финал
-        if (tournament.winners.length === 1) {
-            finishTournament();
-            return true;
-        }
-
-        // Сохранить историю
-        tournament.roundHistory.push(tournament.bracket);
-
-        // Построить следующий раунд
-        const nextMatches = [];
-        for (let i = 0; i < tournament.winners.length; i += 2) {
-            if (i + 1 < tournament.winners.length) {
-                nextMatches.push({
-                    a: tournament.winners[i],
-                    b: tournament.winners[i+1],
-                    winner: null,
-                    round: tournament.roundHistory.length
-                });
-            } else {
-                nextMatches.push({
-                    a: tournament.winners[i],
-                    b: null,
-                    winner: tournament.winners[i],
-                    bye: true,
-                    round: tournament.roundHistory.length
-                });
-            }
-        }
-
-        tournament.bracket = nextMatches;
-        tournament.winners = [];
-        tournament.currentIndex = 0;
-        
-        showCurrentMatch();
-        return true;
-    }
-
-    // Финиш и построение топа (упрощённо, но наглядно)
-    function finishTournament() {
-        // Собрать результаты на основе истории
-        // (Здесь можно реализовать полное дерево, но для демо — простой порядок)
-        
-        // Простейший топ: все items в порядке "победитель, финалист, полуфиналисты..."
-        // для наглядности покажем исходный список, но выделим первых.
-        
-        // Составим карту последнего раунда
-        let ranked = [];
-        
-        // Победитель — последний в winners если есть
-        if (tournament.winners.length === 1) {
-            ranked.push(tournament.winners[0]);
-        }
-        
-        // Добавим остальные из items, исключая уже добавленных
-        const addedIds = new Set(ranked.map(i => i.id));
-        items.forEach(item => {
-            if (!addedIds.has(item.id)) ranked.push(item);
-        });
-
-        tournament.finalRanking = ranked;
-        displayRanking(ranked);
-        
-        tournamentZone.style.display = 'none';
-        resultsZone.style.display = 'block';
-    }
-
-    function displayRanking(ranked) {
-        let html = '';
-        ranked.forEach((item, idx) => {
-            let medal = '';
-            if (idx === 0) medal = '🥇';
-            else if (idx === 1) medal = '🥈';
-            else if (idx === 2) medal = '🥉';
-            else medal = `${idx+1}.`;
-            
-            html += `<div class="result-item">
-                <span class="result-rank">${medal}</span>
-                <span class="result-name">${escapeHtml(item.name)}</span>
-            </div>`;
-        });
-        rankingDiv.innerHTML = html;
-    }
-
-    // ------ СОБЫТИЯ ------
-    modeSwitch.addEventListener('click', (e) => {
-        const btn = e.target.closest('.mode-btn');
-        if (!btn) return;
-        
-        const mode = btn.dataset.mode;
-        if (!mode) return;
-
-        // Активировать кнопку
-        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        
-        currentMode = mode;
-        resetAll(); // очищаем всё при смене режима
+  function applyMasterVolume() {
+    document.querySelectorAll('audio,video').forEach(media => media.volume = masterVolume);
+  }
+  function stopAllMedia() {
+    document.querySelectorAll('audio,video').forEach(media => {
+      media.pause();
+      try { media.currentTime = 0; } catch (_) {}
     });
+  }
+  masterVolumeSlider.addEventListener('input', () => {
+    masterVolume = Number(masterVolumeSlider.value) / 100;
+    volumeValue.textContent = `${masterVolumeSlider.value}%`;
+    applyMasterVolume();
+  });
 
-    startBtn.addEventListener('click', startTournament);
-
-    resetBtn.addEventListener('click', resetAll);
-
-    finishEarlyBtn.addEventListener('click', () => {
-        finishTournament();
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+  }
+  function generateId() { return Date.now() + '-' + Math.random().toString(36).slice(2); }
+  function releasePreviewUrls() {
+    items.forEach(item => {
+      if (item.previewUrl) { URL.revokeObjectURL(item.previewUrl); item.previewUrl = null; }
     });
+  }
+  function shuffleArray(array) {
+    const result = [...array];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
 
-    newTournamentBtn.addEventListener('click', () => {
-        resetTournamentOnly();
-        startBtn.disabled = items.length < 2;
-    });
+  function renderItemsList() {
+    if (!items.length) { itemsList.style.display = 'none'; itemsList.innerHTML = ''; return; }
+    itemsList.style.display = 'block';
+    itemsList.innerHTML = items.map((item, idx) => {
+      const name = item.name.length > 35 ? item.name.slice(0, 32) + '…' : item.name;
+      return `<span class="file-item">${idx + 1}. ${escapeHtml(name)}</span>`;
+    }).join('') + `<span style="margin-left:10px">Всего: ${items.length}</span>`;
+  }
 
-    // Инициализация
+  function resetTournamentOnly() {
+    stopAllMedia();
+    tournament = createEmptyTournament();
+    tournamentZone.style.display = 'none';
+    resultsZone.style.display = 'none';
+    vsContainer.innerHTML = '';
+    rankingDiv.innerHTML = '';
+  }
+  function resetAll() {
+    releasePreviewUrls();
+    items = [];
+    resetTournamentOnly();
+    renderItemsList();
+    startBtn.disabled = true;
+    resetBtn.disabled = true;
     renderInputArea();
+  }
+
+  function renderInputArea() {
+    const mode = currentMode;
+    let html = '';
+    if (['audio','video','image'].includes(mode)) {
+      const accept = mode === 'audio' ? 'audio/*,.mp3,.m4a,.wav,.ogg' : mode === 'video' ? 'video/*,.mp4,.webm,.mov,.avi' : 'image/*,.jpg,.jpeg,.png,.gif,.webp';
+      const formats = mode === 'audio' ? 'MP3, M4A, WAV, OGG' : mode === 'video' ? 'MP4, WebM, MOV, AVI' : 'JPG, PNG, GIF, WEBP';
+      html = `<div class="drop-zone" id="dropZone">📂 Перетащи файлы сюда или нажми для выбора<br><span style="opacity:.7;font-size:.9rem">${formats}</span><input type="file" id="fileInput" multiple accept="${accept}" style="display:none"></div>`;
+    } else {
+      html = `<div class="text-input-area"><textarea id="textInput" placeholder="Введи строки (каждая с новой строки)..."></textarea><div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button id="addTextBtn">＋ Добавить строки</button><button id="loadTxtBtn">📄 Загрузить .txt</button><input type="file" id="txtFileInput" accept=".txt,text/plain" style="display:none"></div></div>`;
+    }
+    inputArea.innerHTML = html;
+
+    if (['audio','video','image'].includes(mode)) {
+      const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput');
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFileUpload(Array.from(e.dataTransfer.files)); });
+      fileInput.addEventListener('change', e => { handleFileUpload(Array.from(e.target.files)); fileInput.value = ''; });
+    } else {
+      const txtFileInput = document.getElementById('txtFileInput');
+      document.getElementById('addTextBtn').addEventListener('click', () => {
+        const textarea = document.getElementById('textInput'); addTextItems(textarea.value); textarea.value = '';
+      });
+      document.getElementById('loadTxtBtn').addEventListener('click', () => txtFileInput.click());
+      txtFileInput.addEventListener('change', e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => addTextItems(String(ev.target.result));
+        reader.onerror = () => alert('Не удалось прочитать файл.');
+        reader.readAsText(file); txtFileInput.value = '';
+      });
+    }
+  }
+
+  function addTextItems(raw) {
+    if (!raw.trim()) return;
+    raw.split(/\r?\n/).filter(line => line.trim()).forEach(line => items.push({id:generateId(),name:line.slice(0,60),data:line,type:'text'}));
+    updateInputState();
+  }
+  function handleFileUpload(files) {
+    const mode = currentMode;
+    const patterns = {audio:/\.(mp3|m4a|wav|ogg)$/i,video:/\.(mp4|webm|mov|avi)$/i,image:/\.(jpg|jpeg|png|gif|webp)$/i};
+    const validFiles = files.filter(f => f.type.includes(mode) || patterns[mode].test(f.name));
+    if (!validFiles.length) { alert('Нет подходящих файлов для этого режима'); return; }
+    validFiles.forEach(file => items.push({id:generateId(),name:file.name,data:file,type:mode,file,previewUrl:null}));
+    updateInputState();
+  }
+  function updateInputState() {
+    renderItemsList(); startBtn.disabled = items.length < 2; resetBtn.disabled = items.length === 0;
+  }
+  function createMatches(players) {
+    const matches = [];
+    for (let i=0;i<players.length;i+=2) {
+      const a=players[i], b=i+1<players.length?players[i+1]:null;
+      matches.push({a,b,winner:null,loser:null,bye:b===null});
+    }
+    return matches;
+  }
+  function startTournament() {
+    if (items.length < 2) return;
+    resetTournamentOnly();
+    const shuffled = shuffleArray(items);
+    tournament.alive = [...shuffled];
+    tournament.bracket = createMatches(shuffled);
+    tournament.roundNumber = 1;
+    tournamentZone.style.display = 'block';
+    showCurrentMatch();
+  }
+  function showCurrentMatch() {
+    if (tournament.finished) return;
+    while (tournament.currentIndex < tournament.bracket.length && tournament.bracket[tournament.currentIndex].bye) {
+      const match = tournament.bracket[tournament.currentIndex++];
+      match.winner = match.a; tournament.winners.push(match.a);
+    }
+    if (tournament.currentIndex >= tournament.bracket.length) { completeCurrentRound(); return; }
+    const total = tournament.bracket.filter(m=>!m.bye).length;
+    const current = tournament.bracket.slice(0,tournament.currentIndex+1).filter(m=>!m.bye).length;
+    progressText.textContent = `Раунд ${tournament.roundNumber} · Поединок ${current} из ${total}`;
+    renderMatch(tournament.bracket[tournament.currentIndex]);
+  }
+  function getPreviewUrl(item) {
+    if (!item.previewUrl) item.previewUrl = URL.createObjectURL(item.data);
+    return item.previewUrl;
+  }
+  function renderMatch(match) {
+    stopAllMedia();
+    function renderCard(item, side) {
+      let preview = '';
+      if (item.type === 'audio') preview = `<audio controls src="${getPreviewUrl(item)}"></audio>`;
+      else if (item.type === 'video') preview = `<video controls src="${getPreviewUrl(item)}"></video>`;
+      else if (item.type === 'image') preview = `<img src="${getPreviewUrl(item)}" alt="Предпросмотр">`;
+      else preview = `<div class="text-preview">${escapeHtml(item.data)}</div>`;
+      return `<div class="card"><div class="card-title">${escapeHtml(item.name)}</div>${preview}<button class="choose-btn" data-side="${side}">🏆 Выбрать</button></div>`;
+    }
+    vsContainer.innerHTML = `${renderCard(match.a,'a')}<div class="vs-divider">VS</div>${match.b ? renderCard(match.b,'b') : ''}`;
+    applyMasterVolume();
+    vsContainer.querySelectorAll('.choose-btn').forEach(btn => btn.addEventListener('click', e => {
+      if (match.winner || tournament.finished) return;
+      const winner = e.currentTarget.dataset.side === 'a' ? match.a : match.b;
+      const loser = winner === match.a ? match.b : match.a;
+      if (!loser) return;
+      match.winner=winner; match.loser=loser;
+      tournament.winners.push(winner); tournament.roundLosers.push(loser);
+      tournament.alive=tournament.alive.filter(item=>item.id!==loser.id);
+      tournament.currentIndex++; showCurrentMatch();
+    }));
+  }
+  function completeCurrentRound() {
+    if (tournament.roundLosers.length) tournament.eliminationGroups.push([...tournament.roundLosers]);
+    tournament.roundLosers=[];
+    const advancing=[...tournament.winners];
+    if (advancing.length===1) { finishTournament(advancing[0]); return; }
+    if (!advancing.length) return;
+    tournament.roundNumber++; tournament.bracket=createMatches(advancing);
+    tournament.winners=[]; tournament.currentIndex=0; showCurrentMatch();
+  }
+  function finishTournament(champion) {
+    if (tournament.finished) return;
+    stopAllMedia();
+    const groups=[[champion]];
+    for(let i=tournament.eliminationGroups.length-1;i>=0;i--) groups.push([...tournament.eliminationGroups[i]]);
+    tournament.finalRanking=groups; tournament.finished=true; tournament.provisional=false;
+    displayRanking(groups,false); tournamentZone.style.display='none'; resultsZone.style.display='block';
+  }
+  function finishEarlyTournament() {
+    if(tournament.finished||!tournament.alive.length)return;
+    stopAllMedia();
+    const groups=[];
+    if(tournament.alive.length)groups.push([...tournament.alive]);
+    if(tournament.roundLosers.length)groups.push([...tournament.roundLosers]);
+    for(let i=tournament.eliminationGroups.length-1;i>=0;i--)groups.push([...tournament.eliminationGroups[i]]);
+    tournament.finalRanking=groups;tournament.finished=true;tournament.provisional=true;
+    displayRanking(groups,true);tournamentZone.style.display='none';resultsZone.style.display='block';
+  }
+  function getRankingRows(groups,provisional=false) {
+    const rows=[];let place=1;
+    groups.forEach((group,index)=>{
+      if(!group.length)return;
+      const first=place,last=place+group.length-1,isProvisional=provisional&&index===0;
+      let rank;
+      if(isProvisional)rank=first===last?`${first}*`:`${first}–${last}*`;
+      else if(first===1&&last===1)rank='🥇';
+      else if(first===2&&last===2)rank='🥈';
+      else if(first===3&&last===3)rank='🥉';
+      else rank=first===last?`${first}.`:`${first}–${last}`;
+      let fileRank=first===last?`${first} место`:`Места ${first}–${last}`;
+      if(isProvisional)fileRank+=' (предварительно)';
+      group.forEach(item=>rows.push({item,displayRank:rank,fileRank}));
+      place+=group.length;
+    });
+    return rows;
+  }
+  function displayRanking(groups,provisional=false) {
+    const rows=getRankingRows(groups,provisional);
+    const html=rows.map(row=>`<div class="result-item"><span class="result-rank">${row.displayRank}</span><span class="result-name">${escapeHtml(row.item.name)}</span></div>`).join('');
+    const note=provisional?'⚠️ Турнир завершён досрочно. Участники с отметкой * ещё не распределены между собой.':'Участники, выбывшие в одном раунде, занимают общий диапазон мест.';
+    rankingDiv.innerHTML=`<p class="ranking-note">${note}</p>${html}`;
+  }
+  function downloadResults() {
+    if(!tournament.finalRanking.length){alert('Нет результатов для скачивания.');return;}
+    const provisional=tournament.provisional,rows=getRankingRows(tournament.finalRanking,provisional),now=new Date();
+    const lines=['🏆 ИТОГИ ТУРНИРА',`Дата: ${now.toLocaleString('ru-RU')}`,`Статус: ${provisional?'завершён досрочно':'завершён'}`,'','ИТОГОВЫЙ РЕЙТИНГ',''];
+    rows.forEach(row=>lines.push(`${row.fileRank} — ${row.item.name}`));
+    if(provisional)lines.push('','* Верхняя группа мест предварительная: турнир был остановлен до определения победителя.');
+    lines.push('','Создано на сайте «ТУРНИР ВСЕГО»');
+    const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=`itogi-turnira-${now.toISOString().slice(0,10)}-${now.toTimeString().slice(0,8).replace(/:/g,'-')}.txt`;
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  modeSwitch.addEventListener('click',e=>{
+    const btn=e.target.closest('.mode-btn');if(!btn)return;
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');currentMode=btn.dataset.mode;resetAll();
+  });
+  startBtn.addEventListener('click',startTournament);
+  resetBtn.addEventListener('click',resetAll);
+  finishEarlyBtn.addEventListener('click',finishEarlyTournament);
+  downloadResultsBtn.addEventListener('click',downloadResults);
+  newTournamentBtn.addEventListener('click',()=>{resetTournamentOnly();startBtn.disabled=items.length<2;});
+  renderInputArea();
 })();
 </script>
 </body>

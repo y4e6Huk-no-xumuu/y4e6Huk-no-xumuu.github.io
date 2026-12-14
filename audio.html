@@ -1,286 +1,912 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="images/audio.ico" type="image/x-icon">
-  <link rel="shortcut icon" href="images/audio.ico" type="image/x-icon">
-  <title>Редактор аудио</title>
-  <style>
-    :root{--accent:#1f6feb}
-    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; padding:16px; background:#f6f7fb; color:#0b1220}
-    .container{max-width:900px;margin:0 auto;background:#fff;border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(9,20,37,0.08)}
-    h1{font-size:18px;margin:0 0 12px}
-    .row{display:flex;gap:12px;flex-wrap:wrap}
-    .col{flex:1 1 220px;min-width:180px}
-    label{display:block;font-size:12px;margin-bottom:6px;color:#334155}
-    input[type=text],input[type=number],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fff;font-size:14px}
-    textarea{min-height:80px}
-    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;border:none;font-weight:600}
-    .btn[disabled]{opacity:.5;pointer-events:none}
-    .muted{color:#6b7280;font-size:13px}
-    .drop{border:2px dashed #e6e9ef;border-radius:10px;padding:18px;text-align:center;background:#fbfdff}
-    img.cover{max-width:120px;border-radius:6px;display:block}
-    audio{width:100%;margin-top:8px}
-    footer{margin-top:12px;font-size:13px;color:#6b7280}
-    @media (max-width:560px){.row{flex-direction:column}}
-  </style>
-  <!-- библиотека чтения тегов -->
+  <title>Audio Editor</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <script src="https://unpkg.com/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
-</head>
-<body>
-  <div class="container">
-    <h1>Редактор метаданных аудио — полностью в браузере</h1>
-    <p class="muted">Загрузите файл MP3 (чтение тегов: jsmediatags). Изменения применяются локально — бэкенд не нужен.</p>
 
-    <div class="row" style="margin-top:12px">
-      <div class="col">
-        <div class="drop" id="drop">Перетащите сюда аудиофайл или <label for="file" class="btn" style="cursor:pointer;display:inline-block;margin-left:8px;">Выбрать файл</label>
-          <input id="file" type="file" accept="audio/*" style="display:none">
-        </div>
-
-        <div style="margin-top:12px">
-          <audio id="player" controls></audio>
-        </div>
-
-        <div style="margin-top:12px">
-          <label class="muted">Сгенерированный файл</label>
-          <div id="downloadWrap"></div>
-        </div>
-      </div>
-
-      <div class="col">
-        <label>Название (Title)</label>
-        <input id="title" type="text" placeholder="Название трека">
-
-        <label style="margin-top:8px">Исполнитель (Artist)</label>
-        <input id="artist" type="text" placeholder="Исполнитель">
-
-        <label style="margin-top:8px">Альбом (Album)</label>
-        <input id="album" type="text" placeholder="Альбом">
-
-        <div class="row" style="margin-top:8px">
-          <div style="flex:1 1 120px">
-            <label>Год</label>
-            <input id="year" type="number" min="0" placeholder="2025">
-          </div>
-          <div style="flex:1 1 120px">
-            <label>Номер трека</label>
-            <input id="track" type="number" min="0" placeholder="1">
-          </div>
-        </div>
-
-        <label style="margin-top:8px">Комментарий</label>
-        <textarea id="comment" placeholder="Комментарий"></textarea>
-      </div>
-
-      <div class="col" style="min-width:160px;max-width:260px">
-        <label>Обложка (Cover)</label>
-        <div style="display:flex;gap:8px;align-items:flex-start">
-          <div>
-            <img id="coverPreview" class="cover" src="" alt="Нет обложки" style="display:none">
-          </div>
-        </div>
-
-        <div style="margin-top:8px">
-          <input id="coverFile" type="file" accept="image/*">
-        </div>
-
-        <div style="margin-top:12px">
-          <button id="apply" class="btn" disabled>Применить метаданные и скачать</button>
-        </div>
-      </div>
-    </div>
-
-    <footer>Поддерживаемые операции: чтение ID3 (jsmediatags), запись ID3v2 (browser-id3-writer) — запись поддерживается только для MP3.</footer>
-  </div>
-
-<script type="module">
-/* импорт ESM-версии ID3Writer (если CDN не доступен — положите локальную .mjs и поменяйте путь) */
-import { ID3Writer } from 'https://cdn.jsdelivr.net/npm/browser-id3-writer@6.3.1/dist/browser-id3-writer.mjs';
-
-const fileInput = document.getElementById('file');
-const drop = document.getElementById('drop');
-const player = document.getElementById('player');
-const coverFile = document.getElementById('coverFile');
-const coverPreview = document.getElementById('coverPreview');
-const applyBtn = document.getElementById('apply');
-const downloadWrap = document.getElementById('downloadWrap');
-
-let currentFile = null;
-let currentArrayBuffer = null;
-let coverImageArrayBuffer = null;
-
-function resetUI(){
-  document.getElementById('title').value = '';
-  document.getElementById('artist').value = '';
-  document.getElementById('album').value = '';
-  document.getElementById('year').value = '';
-  document.getElementById('track').value = '';
-  document.getElementById('comment').value = '';
-  coverPreview.style.display = 'none';
-  coverPreview.src = '';
-  downloadWrap.innerHTML = '';
-  applyBtn.disabled = true;
-}
-
-// drag & drop visuals
-['dragenter','dragover'].forEach(evt => drop.addEventListener(evt, e => { e.preventDefault(); drop.style.borderColor = 'var(--accent)'; }));
-['dragleave','drop'].forEach(evt => drop.addEventListener(evt, e => { e.preventDefault(); drop.style.borderColor = '#e6e9ef'; }));
-
-drop.addEventListener('drop', e => {
-  const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if(f) handleFile(f);
-});
-
-fileInput.addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); });
-
-function handleFile(file){
-  resetUI();
-  currentFile = file;
-
-  // show in player
-  const url = URL.createObjectURL(file);
-  player.src = url;
-  player.load();
-
-  // чтение ArrayBuffer
-  const reader = new FileReader();
-  applyBtn.disabled = true;
-  reader.onload = function(){
-    currentArrayBuffer = reader.result;
-    // разрешаем кнопку, но только если формат MP3
-    const mime = (currentFile && currentFile.type || '').toLowerCase();
-    const ext = (currentFile && currentFile.name) ? currentFile.name.split('.').pop().toLowerCase() : '';
-    if (mime === 'audio/mpeg' || ext === 'mp3') {
-      applyBtn.disabled = false;
-    } else {
-      applyBtn.disabled = true;
-      console.warn('Запись поддерживается только для MP3. Текущий файл:', mime || ext);
+  <style>
+    :root {
+      --bg: #17171e;
+      --surface: #202027;
+      --surface-light: #292832;
+      --surface-hover: #32303d;
+      --accent: #9875f5;
+      --accent-light: #b69aff;
+      --text: #f0eef7;
+      --muted: #9995a8;
+      --border: rgba(255,255,255,.075);
+      --danger: #e87979;
+      --success: #79cba0;
     }
-  };
-  reader.onerror = function(e){
-    console.error('FileReader error', e);
-    alert('Ошибка чтения файла. Проверьте файл в консоли.');
-  };
-  reader.readAsArrayBuffer(file);
 
-  // чтение тегов для отображения
-  try{
-    window.jsmediatags.read(file, {
-      onSuccess: tag => {
-        const tags = tag.tags || {};
-        document.getElementById('title').value = tags.title || '';
-        document.getElementById('artist').value = tags.artist || '';
-        document.getElementById('album').value = tags.album || '';
-        document.getElementById('year').value = tags.year || '';
-        document.getElementById('track').value = (tags.track && tags.track.no) ? tags.track.no : (tags.track || '');
-        document.getElementById('comment').value = (tags.comment && tags.comment.text) ? tags.comment.text : (tags.comment || '');
+    * {
+      box-sizing: border-box;
+    }
 
-        if(tags.picture){
-          const pic = tags.picture;
-          const base64String = arrayBufferToBase64(pic.data);
-          coverPreview.src = `data:${pic.format};base64,${base64String}`;
-          coverPreview.style.display = 'block';
-          coverImageArrayBuffer = new Uint8Array(pic.data).buffer;
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 45px 20px;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(128,91,220,.13), transparent 38%),
+        radial-gradient(ellipse at 90% 90%, rgba(94,71,160,.09), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Manrope', sans-serif;
+    }
+
+    button, input, textarea {
+      font: inherit;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 12px;
+      color: var(--accent-light);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 23px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: 'Unbounded', sans-serif;
+      font-size: clamp(23px, 4vw, 34px);
+      font-weight: 500;
+      letter-spacing: -1.5px;
+    }
+
+    .description {
+      max-width: 650px;
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .editor {
+      padding: 25px;
+      background: rgba(32,32,39,.88);
+      border: 1px solid var(--border);
+      border-radius: 19px;
+      box-shadow: 0 20px 70px rgba(0,0,0,.24);
+      backdrop-filter: blur(18px);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0 0 18px;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .section-number {
+      display: grid;
+      place-items: center;
+      width: 27px;
+      height: 27px;
+      color: var(--accent-light);
+      background: rgba(152,117,245,.13);
+      border: 1px solid rgba(152,117,245,.2);
+      border-radius: 8px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .upload-section {
+      margin-bottom: 27px;
+    }
+
+    .drop {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 175px;
+      padding: 25px;
+      border: 1px dashed rgba(182,154,255,.4);
+      border-radius: 14px;
+      background: rgba(152,117,245,.045);
+      text-align: center;
+      transition: .2s ease;
+    }
+
+    .drop.dragging {
+      border-color: var(--accent-light);
+      background: rgba(152,117,245,.13);
+      box-shadow: 0 0 25px rgba(152,117,245,.1);
+    }
+
+    .upload-icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 13px;
+      color: var(--accent-light);
+      background: rgba(152,117,245,.13);
+      border-radius: 14px;
+      font-size: 22px;
+    }
+
+    .drop strong {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .drop span {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 15px;
+      padding: 10px 17px;
+      color: white;
+      background: var(--accent);
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .file-label:hover {
+      background: var(--accent-light);
+      color: #17131f;
+      transform: translateY(-2px);
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    .player-panel {
+      margin-top: 15px;
+      padding: 15px;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .player-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    audio {
+      display: block;
+      width: 100%;
+      height: 38px;
+      filter: invert(.88) hue-rotate(220deg);
+    }
+
+    .status {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .status.success {
+      color: var(--success);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 22px;
+    }
+
+    .metadata-panel,
+    .cover-panel {
+      padding: 20px;
+      background: rgba(41,40,50,.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label,
+    .cover-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #c6c1d3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      color: var(--text);
+      background: #1d1c24;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      font-size: 13px;
+      transition: .2s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: rgba(182,154,255,.7);
+      box-shadow: 0 0 0 3px rgba(152,117,245,.1);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #6f6b7b;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .cover-preview {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      aspect-ratio: 1;
+      margin-bottom: 14px;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(152,117,245,.12), transparent),
+        #1d1c24;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .cover-preview img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cover-placeholder {
+      color: #777184;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    input[type="file"] {
+      max-width: 100%;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    input[type="file"]::file-selector-button {
+      margin-right: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .cover-hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 23px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 19px;
+      color: white;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-light);
+      color: #17131f;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 20px rgba(152,117,245,.2);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .download-wrap {
+      margin-top: 12px;
+    }
+
+    .download-wrap .btn {
+      width: 100%;
+      text-decoration: none;
+    }
+
+    .helper {
+      max-width: 420px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 20px;
+      color: #777385;
+      font-size: 11px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 25px 13px;
+      }
+
+      .editor {
+        padding: 17px;
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cover-panel {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        gap: 15px;
+        align-items: start;
+      }
+
+      .cover-panel .section-title {
+        grid-column: 1 / -1;
+      }
+
+      .cover-preview {
+        margin: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .fields-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: auto;
+      }
+
+      .cover-panel {
+        display: block;
+      }
+
+      .cover-preview {
+        max-width: 180px;
+        margin-bottom: 14px;
+      }
+
+      .actions {
+        align-items: stretch;
+      }
+
+      .actions .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="eyebrow">Media tools / Audio</div>
+      <h1>Audio Editor</h1>
+      <p class="description">
+        Редактор аудиометаданных. Изменяйте информацию о музыкальных
+        композициях, добавляйте обложки и сохраняйте готовые MP3-файлы.
+        Вся обработка выполняется непосредственно в браузере.
+      </p>
+    </header>
+
+    <section class="editor">
+      <div class="upload-section">
+        <h2 class="section-title">
+          <span class="section-number">01</span>
+          Загрузка аудио
+        </h2>
+
+        <div class="drop" id="drop">
+          <div class="upload-icon">↑</div>
+          <strong>Перетащите аудиофайл в эту область</strong>
+          <span>Или выберите файл с устройства</span>
+
+          <label for="file" class="file-label">Выбрать файл</label>
+          <input id="file" class="file-input-hidden" type="file" accept="audio/*">
+        </div>
+
+        <div class="player-panel">
+          <div class="player-label">
+            <span>Предпрослушивание</span>
+            <span id="fileName">Файл не выбран</span>
+          </div>
+          <audio id="player" controls></audio>
+          <div class="status" id="status">Ожидание аудиофайла</div>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <section class="metadata-panel">
+          <h2 class="section-title">
+            <span class="section-number">02</span>
+            Метаданные
+          </h2>
+
+          <div class="fields-grid">
+            <div class="field full">
+              <label for="title">Название композиции</label>
+              <input id="title" type="text" placeholder="Название трека">
+            </div>
+
+            <div class="field">
+              <label for="artist">Исполнитель</label>
+              <input id="artist" type="text" placeholder="Имя исполнителя">
+            </div>
+
+            <div class="field">
+              <label for="album">Альбом</label>
+              <input id="album" type="text" placeholder="Название альбома">
+            </div>
+
+            <div class="field">
+              <label for="year">Год выпуска</label>
+              <input id="year" type="number" min="0" placeholder="2025">
+            </div>
+
+            <div class="field">
+              <label for="track">Номер композиции</label>
+              <input id="track" type="number" min="0" placeholder="1">
+            </div>
+
+            <div class="field full">
+              <label for="comment">Комментарий</label>
+              <textarea id="comment" placeholder="Дополнительная информация о композиции"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="cover-panel">
+          <h2 class="section-title">
+            <span class="section-number">03</span>
+            Обложка
+          </h2>
+
+          <div class="cover-preview">
+            <img id="coverPreview" src="" alt="Обложка композиции">
+            <div class="cover-placeholder" id="coverPlaceholder">
+              Здесь появится<br>обложка альбома
+            </div>
+          </div>
+
+          <div>
+            <label class="cover-label" for="coverFile">Изображение обложки</label>
+            <input id="coverFile" type="file" accept="image/*">
+            <p class="cover-hint">
+              Поддерживаются изображения PNG, JPG и другие браузерные форматы.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div class="actions">
+        <div class="helper">
+          После обработки будет создан новый MP3-файл с обновлёнными тегами.
+          Исходный файл останется без изменений.
+        </div>
+
+        <button id="apply" class="btn" disabled>
+          Применить и сохранить
+        </button>
+      </div>
+
+      <div class="download-wrap" id="downloadWrap"></div>
+    </section>
+
+    <footer>
+      Audio Editor · Локальная обработка файлов · Поддержка ID3v2 для MP3
+    </footer>
+  </main>
+
+  <script type="module">
+    import { ID3Writer } from 'https://cdn.jsdelivr.net/npm/browser-id3-writer@6.3.1/dist/browser-id3-writer.mjs';
+
+    const fileInput = document.getElementById('file');
+    const drop = document.getElementById('drop');
+    const player = document.getElementById('player');
+    const coverFile = document.getElementById('coverFile');
+    const coverPreview = document.getElementById('coverPreview');
+    const coverPlaceholder = document.getElementById('coverPlaceholder');
+    const applyBtn = document.getElementById('apply');
+    const downloadWrap = document.getElementById('downloadWrap');
+    const status = document.getElementById('status');
+    const fileName = document.getElementById('fileName');
+
+    let currentFile = null;
+    let currentArrayBuffer = null;
+    let coverImageArrayBuffer = null;
+    let coverMimeType = 'image/jpeg';
+    let playerUrl = null;
+    let downloadUrl = null;
+
+    function setStatus(message, type = '') {
+      status.textContent = message;
+      status.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function resetUI() {
+      document.getElementById('title').value = '';
+      document.getElementById('artist').value = '';
+      document.getElementById('album').value = '';
+      document.getElementById('year').value = '';
+      document.getElementById('track').value = '';
+      document.getElementById('comment').value = '';
+
+      coverPreview.style.display = 'none';
+      coverPreview.src = '';
+      coverPlaceholder.style.display = 'block';
+
+      coverImageArrayBuffer = null;
+      coverMimeType = 'image/jpeg';
+
+      downloadWrap.innerHTML = '';
+
+      if (downloadUrl) {
+        URL.revokeObjectURL(downloadUrl);
+        downloadUrl = null;
+      }
+
+      applyBtn.disabled = true;
+      currentArrayBuffer = null;
+      coverFile.value = '';
+    }
+
+    function isMP3(file) {
+      const mime = (file.type || '').toLowerCase();
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      return mime === 'audio/mpeg' || ext === 'mp3';
+    }
+
+    function showCover(src) {
+      coverPreview.src = src;
+      coverPreview.style.display = 'block';
+      coverPlaceholder.style.display = 'none';
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+
+      resetUI();
+      currentFile = file;
+
+      fileName.textContent = file.name;
+
+      if (playerUrl) {
+        URL.revokeObjectURL(playerUrl);
+      }
+
+      playerUrl = URL.createObjectURL(file);
+      player.src = playerUrl;
+      player.load();
+
+      if (!isMP3(file)) {
+        setStatus('Файл загружен. Запись метаданных доступна только для MP3.', 'error');
+      } else {
+        setStatus('Файл загружен. Чтение данных...', 'success');
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = function() {
+        currentArrayBuffer = reader.result;
+
+        if (isMP3(file)) {
+          applyBtn.disabled = false;
+          setStatus('MP3 готов к редактированию.', 'success');
         }
-      },
-      onError: err => {
-        console.log('jsmediatags error', err);
+      };
+
+      reader.onerror = function() {
+        setStatus('Не удалось прочитать файл.', 'error');
+        alert('Ошибка чтения аудиофайла.');
+      };
+
+      reader.readAsArrayBuffer(file);
+
+      if (!window.jsmediatags) {
+        setStatus('Библиотека чтения тегов недоступна.', 'error');
+        return;
+      }
+
+      try {
+        window.jsmediatags.read(file, {
+          onSuccess: tag => {
+            const tags = tag.tags || {};
+
+            document.getElementById('title').value = tags.title || '';
+            document.getElementById('artist').value = tags.artist || '';
+            document.getElementById('album').value = tags.album || '';
+            document.getElementById('year').value = tags.year || '';
+
+            document.getElementById('track').value =
+              tags.track && tags.track.no
+                ? tags.track.no
+                : (tags.track || '');
+
+            document.getElementById('comment').value =
+              tags.comment && tags.comment.text
+                ? tags.comment.text
+                : (tags.comment || '');
+
+            if (tags.picture) {
+              const pic = tags.picture;
+              const base64 = arrayBufferToBase64(pic.data);
+
+              coverMimeType = pic.format || 'image/jpeg';
+              coverImageArrayBuffer = new Uint8Array(pic.data).buffer;
+
+              showCover(`data:${coverMimeType};base64,${base64}`);
+            }
+          },
+
+          onError: err => {
+            console.warn('Ошибка чтения тегов:', err);
+            setStatus('Файл загружен, но прочитать его метаданные не удалось.', 'error');
+          }
+        });
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+
+      return btoa(binary);
+    }
+
+    function base64ToArrayBuffer(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      return bytes.buffer;
+    }
+
+    ['dragenter', 'dragover'].forEach(event => {
+      drop.addEventListener(event, e => {
+        e.preventDefault();
+        drop.classList.add('dragging');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(event => {
+      drop.addEventListener(event, e => {
+        e.preventDefault();
+        drop.classList.remove('dragging');
+      });
+    });
+
+    drop.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) {
+        handleFile(e.target.files[0]);
       }
     });
-  }catch(e){ console.warn(e); }
-}
 
-function arrayBufferToBase64(buffer){
-  let binary = '';
-  const bytes = new Uint8Array(buffer);
-  const len = bytes.byteLength;
-  for(let i=0;i<len;i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary);
-}
+    coverFile.addEventListener('change', e => {
+      const file = e.target.files[0];
 
-coverFile.addEventListener('change', e => {
-  const f = e.target.files[0];
-  if(!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    coverPreview.src = r.result;
-    coverPreview.style.display = 'block';
-    const arr = base64ToArrayBuffer(r.result.split(',')[1]);
-    coverImageArrayBuffer = arr;
-  };
-  r.readAsDataURL(f);
-});
+      if (!file) return;
 
-function base64ToArrayBuffer(base64){
-  const binary_string = atob(base64);
-  const len = binary_string.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++){
-    bytes[i] = binary_string.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
+      if (!file.type.startsWith('image/')) {
+        alert('Выберите файл изображения.');
+        coverFile.value = '';
+        return;
+      }
 
-applyBtn.addEventListener('click', async () => {
-  if(!currentArrayBuffer){ alert('Сначала выберите аудиофайл.'); return; }
+      const reader = new FileReader();
 
-  // проверим формат ещё раз
-  const mime = (currentFile && currentFile.type || '').toLowerCase();
-  const ext = (currentFile && currentFile.name) ? currentFile.name.split('.').pop().toLowerCase() : '';
-  if (mime !== 'audio/mpeg' && ext !== 'mp3') {
-    alert('Запись тегов поддерживается только для MP3. Ваш файл: ' + (mime || ext || 'неизвестный'));
-    return;
-  }
+      reader.onload = () => {
+        coverMimeType = file.type || 'image/jpeg';
+        coverImageArrayBuffer = base64ToArrayBuffer(reader.result.split(',')[1]);
 
-  try{
-    const uint8 = new Uint8Array(currentArrayBuffer);
-    const writer = new ID3Writer(uint8);
+        showCover(reader.result);
+      };
 
-    const title = document.getElementById('title').value || undefined;
-    const artist = document.getElementById('artist').value || undefined;
-    const album = document.getElementById('album').value || undefined;
-    const year = document.getElementById('year').value || undefined;
-    const track = document.getElementById('track').value || undefined;
-    const comment = document.getElementById('comment').value || undefined;
+      reader.readAsDataURL(file);
+    });
 
-    if(title) writer.setFrame('TIT2', title);
-    if(artist) writer.setFrame('TPE1', [artist]);
-    if(album) writer.setFrame('TALB', album);
-    if(year) writer.setFrame('TYER', String(year));
-    if(track) writer.setFrame('TRCK', String(track));
-    if(comment) writer.setFrame('COMM', {description: '', text: comment});
+    applyBtn.addEventListener('click', async () => {
+      if (!currentArrayBuffer || !currentFile) {
+        alert('Сначала выберите аудиофайл.');
+        return;
+      }
 
-    if(coverImageArrayBuffer){
-      const mimeType = coverPreview.src.split(';')[0].split(':')[1] || 'image/jpeg';
-      writer.setFrame('APIC', {
-        type: 3,
-        data: new Uint8Array(coverImageArrayBuffer),
-        description: 'Cover',
-        mimeType: mimeType
-      });
-    }
+      if (!isMP3(currentFile)) {
+        alert('Запись метаданных поддерживается только для MP3.');
+        return;
+      }
 
-    writer.addTag();
-    const blob = writer.getBlob();
-    const url = URL.createObjectURL(blob);
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Обработка...';
 
-    downloadWrap.innerHTML = '';
-    const safeName = (document.getElementById('title').value || currentFile.name || 'modified')
-      .replace(/[^a-zA-Z0-9\.\-_\(\)\s]/g,'');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = safeName + '.mp3';
-    a.className = 'btn';
-    a.textContent = 'Скачать изменённый трек';
-    downloadWrap.appendChild(a);
+      try {
+        const writer = new ID3Writer(new Uint8Array(currentArrayBuffer));
 
-  }catch(err){
-    console.error('Ошибка записи тегов:', err);
-    alert('Ошибка при записи тегов:\n' + (err && err.message ? err.message : String(err)));
-  }
-});
-</script>
+        const title = document.getElementById('title').value.trim();
+        const artist = document.getElementById('artist').value.trim();
+        const album = document.getElementById('album').value.trim();
+        const year = document.getElementById('year').value.trim();
+        const track = document.getElementById('track').value.trim();
+        const comment = document.getElementById('comment').value.trim();
+
+        if (title) writer.setFrame('TIT2', title);
+        if (artist) writer.setFrame('TPE1', [artist]);
+        if (album) writer.setFrame('TALB', album);
+        if (year) writer.setFrame('TYER', String(year));
+        if (track) writer.setFrame('TRCK', String(track));
+
+        if (comment) {
+          writer.setFrame('COMM', {
+            description: '',
+            text: comment
+          });
+        }
+
+        if (coverImageArrayBuffer) {
+          writer.setFrame('APIC', {
+            type: 3,
+            data: new Uint8Array(coverImageArrayBuffer),
+            description: 'Cover',
+            mimeType: coverMimeType
+          });
+        }
+
+        writer.addTag();
+
+        const blob = writer.getBlob();
+
+        if (downloadUrl) {
+          URL.revokeObjectURL(downloadUrl);
+        }
+
+        downloadUrl = URL.createObjectURL(blob);
+
+        const safeName = (title || currentFile.name.replace(/\.mp3$/i, '') || 'modified')
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .trim();
+
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = safeName + '.mp3';
+        link.className = 'btn';
+        link.textContent = 'Скачать изменённый трек';
+
+        downloadWrap.innerHTML = '';
+        downloadWrap.appendChild(link);
+
+        setStatus('Метаданные успешно обработаны. Файл готов к скачиванию.', 'success');
+
+      } catch (error) {
+        console.error('Ошибка записи тегов:', error);
+
+        alert(
+          'Не удалось сохранить метаданные:\n' +
+          (error.message || String(error))
+        );
+
+        setStatus('Произошла ошибка при обработке файла.', 'error');
+
+      } finally {
+        applyBtn.disabled = !currentArrayBuffer;
+        applyBtn.textContent = 'Применить и сохранить';
+      }
+    });
+  </script>
 </body>
 </html>
